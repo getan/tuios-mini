@@ -43,27 +43,71 @@ func TestDockWorkspaceAddTabOpensTheNextFreeOne(t *testing.T) {
 	}
 }
 
-// TestDockWorkspaceAddTabSkipsNamedEmptyWorkspaces keeps a name as a claim on
-// the workspace. A named workspace with no panes is reachable from the switcher
-// and must not be handed to the unrelated tab the "+" creates.
-func TestDockWorkspaceAddTabSkipsNamedEmptyWorkspaces(t *testing.T) {
+// TestDockShowsNamedEmptyWorkspaces: naming a workspace is how a user says it
+// is wanted, and the switcher has always listed a named empty one. The strip
+// used to leave it out, so the name claimed a workspace the dock never drew,
+// and the trailing "+" stayed hidden because that name counted as in use.
+// Both halves of that mismatch showed up as "my workspace vanished".
+func TestDockShowsNamedEmptyWorkspaces(t *testing.T) {
 	m := dockTabTestOS(t, 1, 1)
 	m.NumWorkspaces = 3
 	m.WorkspaceNames = map[int]string{2: "mole"}
 
-	if got := m.nextFreeWorkspace(); got != 3 {
-		t.Fatalf("the + tab chose named workspace 2, got %d", got)
+	drawn := func() map[int]bool {
+		m.renderDockString()
+		out := make(map[int]bool, len(m.dockWorkspaceHits))
+		for _, h := range m.dockWorkspaceHits {
+			out[h.Workspace] = true
+		}
+		return out
 	}
 
-	m.WorkspaceNames[3] = "trader"
-	if got := m.nextFreeWorkspace(); got != 0 {
-		t.Fatalf("the + tab chose a reserved workspace, got %d", got)
+	// The named empty workspace is on the strip, and the unnamed empty 3 still
+	// gets the "+" because nothing has claimed it.
+	on := drawn()
+	if !on[2] {
+		t.Fatalf("the strip hid the named empty workspace 2: %v", m.dockWorkspaceHits)
 	}
-	m.renderDockString()
-	for _, h := range m.dockWorkspaceHits {
-		if h.Workspace == 0 {
-			t.Fatal("the add tab is drawn while every free workspace is named")
-		}
+	if !on[0] {
+		t.Fatalf("the add tab vanished with a free workspace left: %v", m.dockWorkspaceHits)
+	}
+
+	// Naming the last empty one still leaves it openable: a name labels a
+	// workspace, it does not take it out of the "+"'s reach.
+	m.WorkspaceNames[3] = "trader"
+	on = drawn()
+	if !on[2] || !on[3] {
+		t.Fatalf("a fully named strip hid a workspace: %v", m.dockWorkspaceHits)
+	}
+	if !on[0] {
+		t.Fatalf("the add tab vanished while two named workspaces were still empty: %v", m.dockWorkspaceHits)
+	}
+}
+
+// TestDockWorkspaceAddTabTakesNamedEmptyWorkspaces: a name labels a workspace,
+// it does not reserve it. The empty named one is drawn on the strip, so the "+"
+// may open it; keeping the name as a claim left the strip full and the "+"
+// gone while an empty workspace was available.
+func TestDockWorkspaceAddTabTakesNamedEmptyWorkspaces(t *testing.T) {
+	m := dockTabTestOS(t, 1, 1)
+	m.NumWorkspaces = 3
+	m.WorkspaceNames = map[int]string{2: "mole"}
+
+	if got := m.nextFreeWorkspace(); got != 2 {
+		t.Fatalf("the + tab skipped the named empty workspace 2, got %d", got)
+	}
+
+	// The name stays with the workspace the "+" opens: it is a label, and
+	// dropping it would turn a named place into an anonymous one.
+	if m.WorkspaceNames[2] != "mole" {
+		t.Fatalf("resolving the + tab dropped workspace 2's name: %q", m.WorkspaceNames[2])
+	}
+
+	// Both empty ones carry names, and both remain openable: the second call
+	// resolves to 2 only because 2 is still empty, not because its name is gone.
+	m.WorkspaceNames[3] = "trader"
+	if got := m.nextFreeWorkspace(); got != 2 {
+		t.Fatalf("the + tab stopped at the named workspace, got %d", got)
 	}
 }
 

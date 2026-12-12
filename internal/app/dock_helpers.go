@@ -231,12 +231,17 @@ func (m *OS) workspacePillClipped(n int) bool {
 }
 
 // occupiedWorkspaceNumbers lists the workspaces worth showing: those holding a
-// window, plus the current one even when it is empty. It answers which, in
-// numeric order, and occupiedWorkspaces answers where.
+// window, the current one even when it is empty, and any the user has named.
+//
+// A name is a claim on a workspace, and a claim the strip does not draw is one
+// the dock has hidden: the workspace switcher has always listed named empties
+// (see buildWorkspaceItems), so leaving them out here named a workspace the
+// user could not see, click or find by eye. It answers which, in numeric
+// order, and occupiedWorkspaces answers where.
 func (m *OS) occupiedWorkspaceNumbers() []int {
 	ws := make([]int, 0, m.NumWorkspaces)
 	for i := 1; i <= m.NumWorkspaces; i++ {
-		if i == m.dockWorkspace() || m.GetWorkspaceWindowCount(i) > 0 {
+		if i == m.dockWorkspace() || m.GetWorkspaceWindowCount(i) > 0 || m.WorkspaceNames[i] != "" {
 			ws = append(ws, i)
 		}
 	}
@@ -288,13 +293,16 @@ func (m *OS) buildDockWorkspaceTabs() []dockWorkspaceTab {
 	return tabs
 }
 
-// nextFreeWorkspace is the lowest-numbered workspace holding no windows and no
-// name, or 0 when every one is in use. A named but empty workspace is listed in
-// the switcher because naming it is what says it is wanted; it must not be
-// silently taken by the trailing "+" tab.
+// nextFreeWorkspace is the lowest-numbered workspace holding no windows, or 0
+// when every one has a pane. A name labels a workspace; it does not reserve it.
+//
+// A named empty workspace is drawn on the strip, so it is no longer a hidden
+// claim: the "+" may open it, and naming it is what keeps it identifiable when
+// that happens. Reserving names here instead left the strip full and the "+"
+// gone while three empty workspaces were still available.
 func (m *OS) nextFreeWorkspace() int {
 	for i := 1; i <= m.NumWorkspaces; i++ {
-		if i != m.dockWorkspace() && m.GetWorkspaceWindowCount(i) == 0 && m.WorkspaceNames[i] == "" {
+		if i != m.dockWorkspace() && m.GetWorkspaceWindowCount(i) == 0 {
 			return i
 		}
 	}
