@@ -50,3 +50,91 @@ func TestArrangingMovesNothingThatAddressesAWorkspace(t *testing.T) {
 			m.WorkspaceLabel(1), m.WorkspaceLabel(3))
 	}
 }
+
+// pillSpan returns the drawn rectangles of the strip, one per pill, in the order
+// they were painted.
+func pillSpan(t *testing.T, m *OS) []dockWorkspaceHit {
+	t.Helper()
+	m.renderDockString()
+	hits := append([]dockWorkspaceHit(nil), m.dockWorkspaceHits...)
+	if len(hits) < 2 {
+		t.Fatalf("the strip drew %d pills, need at least two", len(hits))
+	}
+	return hits
+}
+
+// TestDragStartsWithTheArrangementInForce: beginning a drag must not discard a
+// layout the user already arranged. The draft used to be computed after the
+// Dragging flag was set, so it read its own empty draft and fell back to the
+// numeric order, resetting the strip the moment the pointer moved.
+func TestDragStartsWithTheArrangementInForce(t *testing.T) {
+	m := pillOS(t, 120, map[int]string{1: "PANEL", 2: "golder", 3: "extras", 4: "trader"}, 1, 2, 3, 4)
+	m.WorkspaceOrder = []int{3, 1, 2, 4}
+	hits := pillSpan(t, m)
+
+	start := hits[0]
+	if !m.BeginDockWorkspaceDrag(start.X0+1, start.Y) {
+		t.Fatal("could not arm the drag")
+	}
+	m.DockWorkspaceDragMotion(start.X0+2, start.Y)
+	if !m.dockWorkspaceDrag.Dragging {
+		t.Fatal("the gesture did not become a drag")
+	}
+	if got, want := m.dockWorkspaceDrag.Order, []int{3, 1, 2, 4}; !slices.Equal(got, want) {
+		t.Fatalf("the drag began from %v, want the arrangement in force %v", got, want)
+	}
+}
+
+// TestDragMovesOnlyTheDraggedPill: dropping a pill past a neighbour must place
+// it there and leave every other pill in its relative order. The old rule
+// swapped the dragged pill with each neighbour it touched, so all of them slid.
+func TestDragMovesOnlyTheDraggedPill(t *testing.T) {
+	m := pillOS(t, 160, map[int]string{1: "PANEL", 2: "golder", 3: "extras", 4: "trader", 5: "life"}, 1, 2, 3, 4, 5)
+	hits := pillSpan(t, m)
+
+	// Drag the first pill past the third one's centre.
+	start, target := hits[0], hits[2]
+	if !m.BeginDockWorkspaceDrag(start.X0+1, start.Y) {
+		t.Fatal("could not arm the drag")
+	}
+	m.DockWorkspaceDragMotion(target.X1-1, target.Y)
+
+	want := []int{2, 3, 1, 4, 5}
+	if got := m.dockWorkspaceDrag.Order; !slices.Equal(got, want) {
+		t.Fatalf("dragging the first pill past the third produced %v, want %v", got, want)
+	}
+}
+
+// TestDragDoesNotOscillate: walking the pointer one column at a time must move
+// the dragged pill at most once past each neighbour. It used to flip back and
+// forth on consecutive columns, because the hit test read the frame that the
+// previous swap had just redrawn.
+func TestDragDoesNotOscillate(t *testing.T) {
+	m := pillOS(t, 120, map[int]string{
+		1: "P", 2: "a-very-long-workspace-name", 3: "b", 4: "cccccccccccc", 5: "life",
+	}, 1, 2, 3, 4, 5)
+	hits := pillSpan(t, m)
+
+	start := hits[0]
+	if !m.BeginDockWorkspaceDrag(start.X0+1, start.Y) {
+		t.Fatal("could not arm the drag")
+	}
+
+	dragged := m.dockWorkspaceDrag.Workspace
+	lastIndex := -1
+	for x := start.X0; x <= hits[len(hits)-1].X1; x++ {
+		m.DockWorkspaceDragMotion(x, start.Y)
+		if !m.dockWorkspaceDrag.Dragging {
+			continue
+		}
+		idx := slices.Index(m.dockWorkspaceDrag.Order, dragged)
+		if idx < lastIndex {
+			t.Fatalf("the dragged pill moved backwards at x=%d: %v", x, m.dockWorkspaceDrag.Order)
+		}
+		lastIndex = idx
+	}
+	// A left-to-right sweep must land the pill last, not somewhere it bounced to.
+	if got, want := m.dockWorkspaceDrag.Order, []int{2, 3, 4, 5, 1}; !slices.Equal(got, want) {
+		t.Fatalf("the sweep ended at %v, want %v", got, want)
+	}
+}

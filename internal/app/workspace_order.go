@@ -48,6 +48,16 @@ type dockWorkspaceDragState struct {
 	// a drag inside a scrolled strip cannot drop the workspaces either side of
 	// the viewport.
 	Order []int
+	// Slots is the strip's geometry at the press, one rectangle per pill in the
+	// order they were drawn. A drag maps the pointer onto these fixed slots
+	// rather than onto the current frame's rectangles.
+	//
+	// The live rectangles move as the draft reorders — the dragged pill changes
+	// places every time it crosses a neighbour — so hit-testing against them
+	// made each column a fresh swap: the pill under the pointer was always the
+	// next one, and the order churned instead of settling. Fixed slots turn the
+	// gesture into a position on the strip that the draft cannot move.
+	Slots []dockWorkspaceHit
 }
 
 // workspaceRank is the position the display order puts workspace ws in, and a
@@ -109,6 +119,7 @@ func (m *OS) BeginDockWorkspaceDrag(x, y int) bool {
 		Workspace:   ws,
 		PressX:      x,
 		PressY:      y,
+		Slots:       append([]dockWorkspaceHit(nil), m.dockWorkspaceHits...),
 	}
 	return true
 }
@@ -120,12 +131,14 @@ func (m *OS) DockWorkspaceDragActive() bool {
 }
 
 // DockWorkspaceDragMotion advances the gesture. The first step onto a different
-// column commits it to a drag; from then on the dragged workspace follows the
-// pill under the pointer in a draft the strip draws live.
+// column commits it to a drag; from then on the dragged workspace takes the slot
+// the pointer asks for in a draft the strip draws live.
 //
-// The pill under the pointer is read out of the rectangles the renderer recorded
-// as it drew, which is the only copy of the strip's geometry there is. Nothing
-// here recomputes where a pill landed.
+// The slot is read from the rectangles recorded when the press began (see
+// Slots), and the pill only moves once the pointer crosses that slot's centre.
+// Both halves matter: hit-testing the live frame made every column a swap, and
+// swapping on touch walked the dragged pill past a neighbour it had merely
+// brushed, so the other pills slid around under the pointer.
 func (m *OS) DockWorkspaceDragMotion(x, y int) bool {
 	d := &m.dockWorkspaceDrag
 	if !d.PressActive && !d.Dragging {
@@ -135,34 +148,68 @@ func (m *OS) DockWorkspaceDragMotion(x, y int) bool {
 		if x == d.PressX {
 			return true // vertical jitter in a one-row strip is still a click
 		}
-		d.Dragging = true
+		// The draft starts from the arrangement already in force. Assigning this
+		// after Dragging is set would read the draft itself, which is still nil,
+		// and fall through to the numeric order — silently discarding a layout
+		// the user had already arranged.
 		d.Order = m.workspaceDisplayOrder(m.occupiedWorkspaceNumbers())
+		d.Dragging = true
 	}
 
-	target := m.DockWorkspacePillAt(x, y)
-	if target <= 0 || target == d.Workspace {
+	slot, slotWS := dockSlotAt(d.Slots, x, y)
+	if slot < 0 || slotWS == d.Workspace {
 		return true
 	}
-	from, to := -1, -1
+	from := -1
 	for i, n := range d.Order {
 		if n == d.Workspace {
 			from = i
-		}
-		if n == target {
-			to = i
+			break
 		}
 	}
-	if from < 0 || to < 0 || to == from {
+	to := -1
+	for i, n := range d.Order {
+		if n == slotWS {
+			to = i
+			break
+		}
+	}
+	if from < 0 || to < 0 {
 		return true
 	}
-	n := d.Order[from]
-	d.Order = append(d.Order[:from], d.Order[from+1:]...)
-	// to was read before the removal, so afterwards the dragged workspace lands
-	// past the target when moving right and before it when moving left: the
-	// pills swap as the pointer crosses them.
-	at := min(to, len(d.Order))
-	d.Order = append(d.Order[:at], append([]int{n}, d.Order[at:]...)...)
+
+	// Where the target sits once the dragged pill is lifted out.
+	at := to
+	if from < to {
+		at--
+	}
+	// Crossing the slot's centre is what earns a move; sitting on its left half
+	// leaves the pill where the last crossing put it.
+	if x >= (d.Slots[slot].X0+d.Slots[slot].X1)/2 {
+		at++
+	}
+	if at == from {
+		return true
+	}
+
+	rest := make([]int, 0, len(d.Order))
+	rest = append(rest, d.Order[:from]...)
+	rest = append(rest, d.Order[from+1:]...)
+	rest = append(rest[:at], append([]int{d.Workspace}, rest[at:]...)...)
+	d.Order = rest
 	return true
+}
+
+// dockSlotAt finds the fixed slot covering (x, y) and the workspace it was drawn
+// for. A pointer outside every slot answers -1, which leaves the draft alone:
+// the gesture only means something while it is over the strip.
+func dockSlotAt(slots []dockWorkspaceHit, x, y int) (int, int) {
+	for i, h := range slots {
+		if y == h.Y && x >= h.X0 && x < h.X1 {
+			return i, h.Workspace
+		}
+	}
+	return -1, 0
 }
 
 // DockWorkspaceDragRelease finishes the gesture: a drag commits its draft and
