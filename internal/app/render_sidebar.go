@@ -546,6 +546,11 @@ type sidebarAgentEntry struct {
 	Foreign bool
 	// Host is the machine the pane's session is on, empty for this one.
 	Host string
+	// WorkspaceTag names the workspace (tab) the pane sits on, so an agent row
+	// locates itself the way a terminals row does: the pane's name on the left,
+	// the tab it lives on beside it. Empty when the client cannot know it, which
+	// is what an older daemon's listing reports.
+	WorkspaceTag string
 	// Focused marks the attached session's focused pane. On a compact rail the
 	// terminals section leaves agent panes to this section, so the focus mark
 	// goes on this row.
@@ -2621,6 +2626,7 @@ func (m *OS) agentEntries(sessions []sessiontree.Node) []sidebarAgentEntry {
 				SessionLabel: s.Title,
 				WindowID:     win.ID,
 				Title:        win.Title,
+				WorkspaceTag: m.agentWorkspaceTag(s, win),
 				State:        win.AgentState,
 				DoneSeen:     win.DoneSeen,
 				StateAt:      win.StateAt,
@@ -3192,6 +3198,21 @@ func sidebarAgentName(e sidebarAgentEntry) string {
 	return "shell"
 }
 
+// agentWorkspaceTag names the workspace an agent pane sits on, so its row can
+// say where the pane lives the way a terminals row already does. It follows the
+// same rule as that row's tag: a pane on the session's own workspace says
+// nothing, because "here" is not information, and another session's workspace
+// names are not on the wire, so its panes get the numbered form.
+func (m *OS) agentWorkspaceTag(session sessiontree.Node, win sessiontree.Node) string {
+	if session.Workspace <= 0 || win.Workspace <= 0 || win.Workspace == session.Workspace {
+		return ""
+	}
+	if session.IsCurrent {
+		return m.workspaceTag(win.Workspace)
+	}
+	return "w" + strconv.Itoa(win.Workspace)
+}
+
 // sidebarAgentNoteRow is the second line of a tall agent row: which agent is in
 // the pane, and the note it last reported, indented one cell past the name
 // spine so the pair reads as one entry.
@@ -3219,6 +3240,13 @@ func (m *OS) sidebarAgentNoteRow(e sidebarAgentEntry, variant, cw int, pal overl
 		note = sidebarNoteKeepSubagents(sidebarNoteKeepNow(note, avail), avail)
 	}
 	text := m.sidebarAgentNoteText(note, quiet, avail, pal)
+	// The tab the pane lives on, after the note: the row above says which pane
+	// this is, and a pane named the same in two tabs still needs somewhere to
+	// look. The tag gives way to the note — the note is the news, the tag is
+	// the address — so it is drawn only when its cells are left over.
+	if e.WorkspaceTag != "" && lipgloss.Width(text)+1+lipgloss.Width(e.WorkspaceTag) <= avail {
+		text += sidebarStyle(rowBg, nil).Render(" ") + quiet.Render(e.WorkspaceTag)
+	}
 	return sidebarFit(sidebarStyle(rowBg, nil).Render(strings.Repeat(" ", indent))+text, cw, rowBg)
 }
 
