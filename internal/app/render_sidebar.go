@@ -2540,6 +2540,15 @@ func (m *OS) sidebarTerminals(sessions []sessiontree.Node, sessionID string) []s
 	sort.SliceStable(out, func(a, b int) bool {
 		return m.workspaceRank(out[a].workspace) < m.workspaceRank(out[b].workspace)
 	})
+	// Two panes named the same read as one row twice; give each its short id.
+	labels := make([]string, len(out))
+	keys := make([]string, len(out))
+	for i, e := range out {
+		labels[i], keys[i] = e.Title, e.WindowID
+	}
+	for i, label := range disambiguateNames(labels, keys) {
+		out[i].Title = label
+	}
 	return out
 }
 
@@ -2634,6 +2643,16 @@ func (m *OS) agentEntries(sessions []sessiontree.Node) []sidebarAgentEntry {
 	// Left in tree order; the section's own filter and sort run over it, which is
 	// what makes the cap safe: what it hides is the calm end of whichever order
 	// the user asked for, never the pane waiting on an answer.
+	// The agent rows name panes across sessions, so the same name can appear in
+	// two of them; each duplicate carries its short id.
+	labels := make([]string, len(agents))
+	keys := make([]string, len(agents))
+	for i, e := range agents {
+		labels[i], keys[i] = e.Title, e.WindowID
+	}
+	for i, label := range disambiguateNames(labels, keys) {
+		agents[i].Title = label
+	}
 	return agents
 }
 
