@@ -118,6 +118,22 @@ type Config struct {
 	// StopWhenEmpty ends this server when its last session is explicitly
 	// deleted. A UI detach does not delete a session and leaves panes alive.
 	StopWhenEmpty bool
+	// Restore brings the session back from the state its last daemon saved:
+	// the same workspaces, their names and order, every tab's split tree and
+	// the folder each pane was in. The panes themselves are new shells — no
+	// process survives a daemon — and what ran in them comes back only through
+	// ResumeAgents.
+	//
+	// Off by default, which is the embedded daemon's historical behaviour: a
+	// caller that wants a fresh session per start says nothing. A workspace
+	// that should feel unclosed turns it on.
+	Restore bool
+	// ResumeAgents is what a restore does with the agent conversations its
+	// panes were running: "off" (the default here) does nothing, "ask" leaves
+	// one Inbox item per pane, and "auto" types each harness's resume command
+	// into its restored shell once it is at a prompt. Only meaningful with
+	// Restore.
+	ResumeAgents string
 }
 
 // Server owns one daemon and the session Start created.
@@ -205,6 +221,12 @@ func (c Config) validate() error {
 	if len(c.Command) > 0 && c.Command[0] == "" {
 		return errors.New("mini: Command[0] is the program the first pane runs and cannot be empty")
 	}
+	switch c.ResumeAgents {
+	case "", config.ResumeAgentsOff, config.ResumeAgentsAsk, config.ResumeAgentsAuto:
+	default:
+		return fmt.Errorf("mini: ResumeAgents is %q, which is not a mode: use %q (the person answers), %q (the harness resumes itself) or %q (neither)",
+			c.ResumeAgents, config.ResumeAgentsAsk, config.ResumeAgentsAuto, config.ResumeAgentsOff)
+	}
 	return nil
 }
 
@@ -279,7 +301,9 @@ func Start(ctx context.Context, cfg Config) (*Server, error) {
 	if log != nil {
 		dc.LogSink = log.write
 	}
-	dc.DisableAutoRestore = true
+	// A workspace that should come back as it was left turns this on; the
+	// default stays off so a caller that wants a fresh session gets one.
+	dc.DisableAutoRestore = !cfg.Restore
 	// A workspace reached over SSH starts its cleanup after the first frame.
 	// The sweeps walk the state root, which may be a network home; none of them
 	// is needed to create the session or draw it.
@@ -296,7 +320,10 @@ func Start(ctx context.Context, cfg Config) (*Server, error) {
 	dc.Permissions = cfg.permissions()
 	dc.Checkpoints = config.CheckpointsConfig{Enabled: ptr(cfg.AgentCheckpoints)}
 	dc.AgentAutoDetect = ptr(cfg.AgentDetection)
-	dc.ResumeAgents = "off"
+	dc.ResumeAgents = cfg.ResumeAgents
+	if dc.ResumeAgents == "" {
+		dc.ResumeAgents = config.ResumeAgentsOff
+	}
 	dc.HerdrProtocol = config.HerdrProtocolOff
 
 	daemon := session.NewDaemon(dc)
