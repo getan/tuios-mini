@@ -119,6 +119,15 @@ type dockOverflowHit struct {
 	Overflowed int
 }
 
+// dockModeHit is where the mode pill at the dock's left end was drawn, and
+// whether it was drawn at all. The right-click menu on the pill offers the
+// zoom toggle, and its rectangle has to be the one painted rather than one
+// derived from the label it holds.
+type dockModeHit struct {
+	Active    bool
+	X0, X1, Y int
+}
+
 // dockWorkspacePillGap is the bare column between two pills. The pills carry a
 // fill of their own, so the gap is what makes them read as separate things
 // rather than as one banded run, and it belongs to neither pill's hit rect.

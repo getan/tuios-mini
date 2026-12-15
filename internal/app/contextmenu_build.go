@@ -69,6 +69,8 @@ func (m *OS) OpenContextMenu(x, y int) {
 	switch target {
 	case CtxTargetPane:
 		cm.Title, cm.Items = m.paneMenu(windowIndex)
+	case CtxTargetDockMode:
+		cm.Title, cm.Items = m.modeMenu()
 	case CtxTargetDockItem:
 		cm.Title, cm.Items = m.dockItemMenu(windowIndex)
 	case CtxTargetWorkspacePill:
@@ -95,6 +97,9 @@ func (m *OS) OpenContextMenu(x, y int) {
 // then the desktop.
 func (m *OS) contextMenuTargetAt(x, y int) (target ContextMenuTarget, windowIndex, workspace int) {
 	if m.InDockBand(y) {
+		if m.DockModeAt(x, y) {
+			return CtxTargetDockMode, -1, 0
+		}
 		if idx := m.DockItemAt(x, y); idx >= 0 {
 			return CtxTargetDockItem, idx, 0
 		}
@@ -164,6 +169,13 @@ func (m *OS) DockItemAt(x, y int) int {
 		}
 	}
 	return -1
+}
+
+// DockModeAt reports whether the absolute cell (x, y) is on the mode pill at
+// the dock's left end.
+func (m *OS) DockModeAt(x, y int) bool {
+	h := m.dockModeHit
+	return h.Active && y == h.Y && x >= h.X0 && x < h.X1
 }
 
 // DockOverflowAt reports whether the absolute cell (x, y) is on the marker
@@ -340,6 +352,15 @@ func (m *OS) dockMenu() (string, []ContextMenuItem) {
 		m.item(glyphNew, "New window", "new_window", false),
 		m.item(glyphTiling, "Toggle tiling", "toggle_tiling", false),
 		m.item(glyphRestore, "Restore all", "restore_all", !m.HasMinimizedWindows()),
+	}
+}
+
+// modeMenu is the menu for the mode pill. The pill carries the zoom suffix
+// (" Z"), so the toggle that changes it lives on the label that shows it.
+func (m *OS) modeMenu() (string, []ContextMenuItem) {
+	fw := m.GetFocusedWindow()
+	return "Mode", []ContextMenuItem{
+		m.item(glyphZoom, "Toggle zoom", "toggle_zoom", fw == nil || fw.IsPopup),
 	}
 }
 

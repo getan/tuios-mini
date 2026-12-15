@@ -30,6 +30,8 @@ const (
 	CtxTargetPane
 	// CtxTargetDock is the dock bar away from any of its entries.
 	CtxTargetDock
+	// CtxTargetDockMode is the mode pill at the left of the dock.
+	CtxTargetDockMode
 	// CtxTargetDockItem is one minimized-window entry in the dock.
 	CtxTargetDockItem
 	// CtxTargetWorkspacePill is one workspace tab in the dock's strip. The "+"

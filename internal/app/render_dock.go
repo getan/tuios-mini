@@ -401,6 +401,7 @@ func (m *OS) renderDockString() (string, int) {
 	// afterwards from a layout that may have moved.
 	m.dockCustomHits = m.dockCustomHits[:0]
 	dockY := m.GetDockbarContentYPosition()
+	m.dockModeHit = dockModeHit{}
 	m.dockWorkspaceHits = m.dockWorkspaceHits[:0]
 	m.dockWorkspaceArrowHits = m.dockWorkspaceArrowHits[:0]
 
@@ -422,6 +423,9 @@ func (m *OS) renderDockString() (string, int) {
 		switch name {
 		case config.DockComponentMode:
 			chunk = styledModeText
+			if chunk != "" {
+				m.dockModeHit = dockModeHit{Active: true, X0: leftX, X1: leftX + lipgloss.Width(chunk), Y: dockY}
+			}
 			if chip != "" {
 				m.recordSpotlightChip(leftX+lipgloss.Width(chunk), chipW, dockY)
 				chunk += chip
