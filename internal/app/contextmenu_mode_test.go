@@ -18,6 +18,18 @@ func TestModePillMenuOffersZoomToggle(t *testing.T) {
 	if got := m.ContextMenuSelectedActionAt(t, "toggle_zoom"); got != "toggle_zoom" {
 		t.Fatalf("mode menu zoom action = %q", got)
 	}
+	for _, action := range []string{"toggle_zoom", "new_window", "toggle_tiling", "restore_all"} {
+		found := false
+		for _, item := range m.ContextMenu.Items {
+			if item.Action == action {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Errorf("mode menu lost the dock action %q: %+v", action, m.ContextMenu.Items)
+		}
+	}
 	m.CloseContextMenu()
 
 	// The rest of the dock still opens the dock menu.

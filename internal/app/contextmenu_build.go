@@ -348,7 +348,15 @@ func (m *OS) workspacePillMenu(ws int) (string, []ContextMenuItem) {
 
 // dockMenu is the menu for the dock away from any of its entries.
 func (m *OS) dockMenu() (string, []ContextMenuItem) {
-	return "Dock", []ContextMenuItem{
+	return "Dock", m.dockActions()
+}
+
+// dockActions are the actions that belong both to the bare dock and to the
+// mode pill at its left end. The pill used to open this same menu before it
+// gained its own target for the zoom toggle; keeping one list means the two
+// entry points cannot drift apart again.
+func (m *OS) dockActions() []ContextMenuItem {
+	return []ContextMenuItem{
 		m.item(glyphNew, "New window", "new_window", false),
 		m.item(glyphTiling, "Toggle tiling", "toggle_tiling", false),
 		m.item(glyphRestore, "Restore all", "restore_all", !m.HasMinimizedWindows()),
@@ -356,12 +364,17 @@ func (m *OS) dockMenu() (string, []ContextMenuItem) {
 }
 
 // modeMenu is the menu for the mode pill. The pill carries the zoom suffix
-// (" Z"), so the toggle that changes it lives on the label that shows it.
+// (" Z"), so the toggle that changes it lives on the label that shows it. The
+// pill is part of the dock, so it keeps the dock's own actions as well: the
+// right-click menu is additive, not a replacement for the rows that were
+// already there.
 func (m *OS) modeMenu() (string, []ContextMenuItem) {
 	fw := m.GetFocusedWindow()
-	return "Mode", []ContextMenuItem{
+	items := []ContextMenuItem{
 		m.item(glyphZoom, "Toggle zoom", "toggle_zoom", fw == nil || fw.IsPopup),
+		separator(),
 	}
+	return "Mode", append(items, m.dockActions()...)
 }
 
 // desktopMenu is the menu for empty space: making something appear, and the
