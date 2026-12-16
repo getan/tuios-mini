@@ -1,6 +1,10 @@
 package session
 
-import "errors"
+import (
+	"errors"
+
+	"github.com/getan/tuios-mini/internal/shimlink"
+)
 
 // AgentSessionReport is one set-agent-session call: a harness naming the
 // conversation it runs in a pane, without saying anything about its state.
@@ -26,6 +30,18 @@ type AgentSessionReport struct {
 // window already holds, so nothing is written or pushed.
 var errAgentSessionUnchanged = errors.New("agent session is unchanged")
 
+// foreignHarnessProcess guards both state and identity reports, even when
+// the sender omits the conversation or repeats the owner's ID. Check liveness
+// only on a PID conflict at rest, so a restarted harness can take over after
+// an unclean exit without waiting for the next detector pass.
+func foreignHarnessProcess(w *WindowState, owner, sender int) bool {
+	if owner <= 1 || sender <= 1 || owner == sender || w.AgentSessionID == "" {
+		return false
+	}
+	return w.AgentState == AgentStateWorking || w.AgentState == AgentStateNeedsInput ||
+		(shimlink.OSFS{}).Alive(owner)
+}
+
 // applyAgentSession stores a reported conversation id on a window. It returns
 // the id the window holds afterwards, whether the report was taken, and, when
 // it was not, the reason as a wire value.
@@ -39,12 +55,8 @@ var errAgentSessionUnchanged = errors.New("agent session is unchanged")
 //   - A window attributed to another harness refuses with foreign_harness. That
 //     is a harness a tool call started inside the pane's own agent, and its
 //     conversation is not the one a resume of the pane should reopen.
-//   - A window that is working or needs_input, holds a different id, and got
-//     that id from a known harness process refuses a report from a different
-//     known process with foreign_session: a nested run of the same harness.
-//     The same process may replace its own id (/clear, /resume), and a report
-//     with no pid, or onto a window at rest, is taken, since at rest a new
-//     conversation is exactly what it looks like.
+//   - A different process cannot take over a live owner's session, even by
+//     repeating its ID. The same process can still use /clear and /resume.
 //
 // When the detector sees the agent leave the pane it forgets the pid, so a
 // harness restarted in the same pane is not refused as a nested run of the one
@@ -64,16 +76,15 @@ func (s *Session) applyAgentSession(target string, r AgentSessionReport) (string
 			return errAgentReportRefused(reason)
 		}
 		owner := s.agentHarnessPIDs[w.ID]
+		if foreignHarnessProcess(w, owner, r.HarnessPID) {
+			reason = agentRefusedForeignSession
+			return errAgentReportRefused(reason)
+		}
 		if w.AgentSessionID == r.SessionID && w.AgentSessionHarness == r.Harness {
 			if r.HarnessPID > 1 && owner != r.HarnessPID {
 				s.setAgentHarnessPID(w.ID, r.HarnessPID)
 			}
 			return errAgentSessionUnchanged
-		}
-		busy := w.AgentState == AgentStateWorking || w.AgentState == AgentStateNeedsInput
-		if busy && w.AgentSessionID != "" && owner > 1 && r.HarnessPID > 1 && owner != r.HarnessPID {
-			reason = agentRefusedForeignSession
-			return errAgentReportRefused(reason)
 		}
 		w.AgentSessionID = r.SessionID
 		w.AgentSessionHarness = r.Harness

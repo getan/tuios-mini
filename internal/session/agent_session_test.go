@@ -100,11 +100,11 @@ func TestSetAgentSessionRefusesANestedRun(t *testing.T) {
 		t.Fatalf("a new conversation in the same process: %v", res)
 	}
 
-	// At rest any process may: a new conversation is what it looks like.
-	setAgentStateVerb(t, c, `{"session":"work","window":"Window","state":"idle","source":"screen","harness":"qwen"}`)
+	// A restart may take over once the previous process releases the pane.
+	setAgentStateVerb(t, c, `{"session":"work","window":"Window","state":"none","harness_pid":4100}`)
 	res = setAgentSessionVerb(t, c, `{"session":"work","window":"Window","harness":"qwen","agent_session_id":"later","harness_pid":4500}`)
 	if res["applied"] != true {
-		t.Fatalf("a new conversation at rest: %v", res)
+		t.Fatalf("a new conversation after release: %v", res)
 	}
 }
 
