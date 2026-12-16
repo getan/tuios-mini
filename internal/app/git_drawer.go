@@ -24,6 +24,10 @@ type gitDrawerState struct {
 	scroll   int
 	loading  bool
 	err      string
+	// selectionKey is the row identity to restore when a live refresh answers:
+	// the selected branch name. It is empty for a fresh open, which selects the
+	// first row.
+	selectionKey string
 	// origin is the pane the history request was opened for. A status refresh
 	// after a focus change must not retarget a detail opened from this drawer.
 	origin gitStatusOrigin
@@ -89,6 +93,13 @@ func (m *OS) SidebarGitHistory(kind review.HistoryKind) tea.Cmd {
 	m.gitDrawer = gitDrawerState{
 		open: true, gen: gen, kind: kind, title: gitDrawerTitle(kind), loading: true, origin: origin,
 	}
+	return m.readGitHistoryCmd(origin, kind, path, gen)
+}
+
+// readGitHistoryCmd starts one history read for an existing origin. The
+// drawer state has already been stamped with gen and loading state by the
+// caller; this only chooses the local or daemon transport.
+func (m *OS) readGitHistoryCmd(origin gitStatusOrigin, kind review.HistoryKind, path string, gen uint64) tea.Cmd {
 	if origin.External {
 		return m.localGitHistoryCmd(gen, kind, path)
 	}
@@ -114,6 +125,43 @@ func (m *OS) SidebarGitHistory(kind review.HistoryKind) tea.Cmd {
 		}
 		return gitHistoryMsg{Gen: gen, Title: res.Title, Rows: res.Rows}
 	}
+}
+
+// refreshGitDrawerOnWatch refreshes the branch list while it is open. The
+// watcher already fires for HEAD and refs, so a new branch appears without
+// closing the drawer. The selected branch is restored by name when the answer
+// lands; other history drawers are deliberately left alone because a worktree
+// event would otherwise re-read commits on every file edit.
+func (m *OS) refreshGitDrawerOnWatch() tea.Cmd {
+	d := &m.gitDrawer
+	if !d.open || d.kind != review.HistoryBranches || d.loading {
+		return nil
+	}
+	if d.origin.Session == "" && !d.origin.External {
+		return nil
+	}
+	key := ""
+	if d.selected >= 0 && d.selected < len(d.rows) {
+		key = gitDrawerSelectionKey(d.kind, d.rows[d.selected])
+	}
+	d.gen++
+	gen := d.gen
+	d.selectionKey = key
+	d.err = ""
+	return m.readGitHistoryCmd(d.origin, d.kind, "", gen)
+}
+
+// gitDrawerSelectionKey is the stable identity of a row while a refresh is in
+// flight. Branch rows start with their local/remote ref name; spaces cannot
+// occur in a branch name, so the first field survives the rest of the row
+// changing (upstream, commit date, subject).
+func gitDrawerSelectionKey(kind review.HistoryKind, row string) string {
+	if kind == review.HistoryBranches {
+		if fields := strings.Fields(row); len(fields) > 0 {
+			return fields[0]
+		}
+	}
+	return row
 }
 
 func (m *OS) localGitHistoryCmd(gen uint64, kind review.HistoryKind, path string) tea.Cmd {

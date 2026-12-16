@@ -235,3 +235,63 @@ func TestASymlinkedDotGitIsTheTreeItSitsIn(t *testing.T) {
 		t.Errorf("Read through a broken .git symlink = %+v, want no tree", st)
 	}
 }
+
+func TestUpstreamIsDerivedFromUniqueRemoteBranch(t *testing.T) {
+	withTracking(t)
+	repo := testutil.GitRepo(t)
+	bare := filepath.Join(filepath.Dir(repo), "origin.git")
+	testutil.Git(t, repo, "init", "--bare", bare)
+	testutil.Git(t, repo, "remote", "add", "origin", bare)
+	testutil.Git(t, repo, "checkout", "-b", "feature")
+	testutil.Git(t, repo, "update-ref", "refs/remotes/origin/feature", "HEAD")
+	testutil.Git(t, repo, "commit", "--allow-empty", "-m", "work")
+
+	st, ok := Read(repo)
+	if !ok {
+		t.Fatal("not a repository")
+	}
+	if st.Upstream != "refs/remotes/origin/feature" || !st.UpstreamDerived {
+		t.Fatalf("upstream = %q derived=%v, want refs/remotes/origin/feature derived", st.Upstream, st.UpstreamDerived)
+	}
+	if st.Ahead != 1 || st.Behind != 0 {
+		t.Fatalf("divergence = %d/%d, want 1 ahead of the matched remote branch", st.Ahead, st.Behind)
+	}
+}
+
+func TestExplicitUpstreamWinsOverDerivedMatch(t *testing.T) {
+	withTracking(t)
+	repo := repoWithUpstream(t)
+	testutil.Git(t, repo, "checkout", "-b", "feature")
+	testutil.Git(t, repo, "update-ref", "refs/remotes/origin/feature", "HEAD")
+	testutil.Git(t, repo, "branch", "--set-upstream-to=origin/main", "feature")
+
+	st, ok := Read(repo)
+	if !ok {
+		t.Fatal("not a repository")
+	}
+	if st.Upstream != "refs/remotes/origin/main" || st.UpstreamDerived {
+		t.Fatalf("upstream = %q derived=%v, want the configured origin/main", st.Upstream, st.UpstreamDerived)
+	}
+}
+
+func TestAmbiguousRemoteBranchesAreNotDerived(t *testing.T) {
+	withTracking(t)
+	repo := testutil.GitRepo(t)
+	for _, name := range []string{"origin", "upstream"} {
+		bare := filepath.Join(filepath.Dir(repo), name+".git")
+		testutil.Git(t, repo, "init", "--bare", bare)
+		testutil.Git(t, repo, "remote", "add", name, bare)
+	}
+	testutil.Git(t, repo, "checkout", "-b", "feature")
+	for _, name := range []string{"origin", "upstream"} {
+		testutil.Git(t, repo, "update-ref", "refs/remotes/"+name+"/feature", "HEAD")
+	}
+
+	st, ok := Read(repo)
+	if !ok {
+		t.Fatal("not a repository")
+	}
+	if st.Upstream != "" || st.UpstreamDerived {
+		t.Fatalf("ambiguous remotes produced upstream %q derived=%v, want none", st.Upstream, st.UpstreamDerived)
+	}
+}

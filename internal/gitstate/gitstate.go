@@ -47,6 +47,11 @@ type State struct {
 	// zero, it is not comparable at all, and a row must not print an equals
 	// sign for it.
 	Upstream string
+	// UpstreamDerived is set when Upstream was inferred from a unique
+	// refs/remotes/<remote>/<branch> with the same name, because no
+	// branch.<name>.remote/.merge pair is configured. The branch is still
+	// tracked for divergence, without writing the user's git config.
+	UpstreamDerived bool
 	// Ahead and Behind are commits on one side of the fork point and not the
 	// other. Both are zero when Upstream is empty.
 	Ahead, Behind int
@@ -128,7 +133,11 @@ func Read(dir string) (State, bool) {
 		Detached: detached,
 	}
 	if !detached {
-		st.Upstream = upstreamOf(commondir, branch)
+		cfg := readGitConfig(commondir)
+		st.Upstream = cfg.upstream(branch)
+		if st.Upstream == "" {
+			st.Upstream, st.UpstreamDerived = uniqueRemoteUpstream(gitdir, commondir, cfg.remotes, branch)
+		}
 	}
 
 	upSHA := ""
@@ -140,7 +149,7 @@ func Read(dir string) (State, bool) {
 	// differently, so the counts from last time still hold and the subprocess
 	// is not run.
 	if hadPrev && prev.ok && prev.headSHA == headSHA && prev.upSHA == upSHA &&
-		prev.state.Upstream == st.Upstream {
+		prev.state.Upstream == st.Upstream && prev.state.UpstreamDerived == st.UpstreamDerived {
 		st.Ahead, st.Behind = prev.state.Ahead, prev.state.Behind
 		return st, true
 	}
@@ -292,42 +301,68 @@ func resolveRef(gitdir, commondir, ref string) string {
 	return ""
 }
 
-// upstreamOf reads the remote-tracking ref a branch follows out of the config.
-//
-// This is a small hand-rolled read of the two keys that matter rather than a
-// general INI parser, because the alternative is asking git, and asking git is
-// a subprocess for a fact that is three lines of a file.
-func upstreamOf(commondir, branch string) string {
+// gitConfig is the small part of a repository's config the sidebar reads:
+// branch tracking keys and the remote names. Parsing it once gives Read both
+// the explicit upstream and the candidates for a derived one, without asking
+// git or rereading the file.
+type gitConfig struct {
+	remoteFor map[string]string
+	mergeFor  map[string]string
+	remotes   []string
+}
+
+func readGitConfig(commondir string) gitConfig {
+	cfg := gitConfig{remoteFor: map[string]string{}, mergeFor: map[string]string{}}
 	f, err := os.Open(filepath.Join(commondir, "config"))
 	if err != nil {
-		return ""
+		return cfg
 	}
 	defer func() { _ = f.Close() }() // opened read-only: nothing to flush
 
-	want := `[branch "` + branch + `"]`
-	inSection := false
-	remote, merge := "", ""
+	section := ""
+	seenRemote := map[string]bool{}
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {
 		line := strings.TrimSpace(sc.Text())
 		if strings.HasPrefix(line, "[") {
-			inSection = line == want
+			section = ""
+			if rest, ok := strings.CutPrefix(line, `[branch "`); ok {
+				if name, ok := strings.CutSuffix(rest, `"]`); ok {
+					section = "branch:" + name
+				}
+			} else if rest, ok := strings.CutPrefix(line, `[remote "`); ok {
+				if name, ok := strings.CutSuffix(rest, `"]`); ok && name != "" && !seenRemote[name] {
+					seenRemote[name] = true
+					cfg.remotes = append(cfg.remotes, name)
+				}
+			}
 			continue
 		}
-		if !inSection {
+		if !strings.HasPrefix(section, "branch:") {
 			continue
 		}
 		key, value, found := strings.Cut(line, "=")
 		if !found {
 			continue
 		}
+		branch := strings.TrimPrefix(section, "branch:")
 		switch strings.TrimSpace(key) {
 		case "remote":
-			remote = strings.TrimSpace(value)
+			cfg.remoteFor[branch] = strings.TrimSpace(value)
 		case "merge":
-			merge = strings.TrimSpace(value)
+			cfg.mergeFor[branch] = strings.TrimSpace(value)
 		}
 	}
+	return cfg
+}
+
+// upstreamOf reads the remote-tracking ref a branch follows out of the config.
+func upstreamOf(commondir, branch string) string {
+	return readGitConfig(commondir).upstream(branch)
+}
+
+func (c gitConfig) upstream(branch string) string {
+	remote, merge := c.remoteFor[branch], c.mergeFor[branch]
 	if remote == "" || merge == "" {
 		return ""
 	}
@@ -338,6 +373,37 @@ func upstreamOf(commondir, branch string) string {
 		return merge
 	}
 	return "refs/remotes/" + remote + "/" + strings.TrimPrefix(merge, "refs/heads/")
+}
+
+// uniqueRemoteUpstream derives a tracking ref for a branch that has no
+// configured upstream: a remote-tracking branch with the same name, only when
+// exactly one remote has it. Two remotes with the same branch name are
+// ambiguous, and the sidebar must not guess which one the person meant. This
+// is a read-only derivation; it never writes branch.<name>.remote/merge.
+func uniqueRemoteUpstream(gitdir, commondir string, remotes []string, branch string) (string, bool) {
+	if branch == "" {
+		return "", false
+	}
+	found := ""
+	matches := 0
+	for _, remote := range remotes {
+		if remote == "" {
+			continue
+		}
+		ref := "refs/remotes/" + remote + "/" + branch
+		if resolveRef(gitdir, commondir, ref) == "" {
+			continue
+		}
+		found = ref
+		matches++
+		if matches > 1 {
+			return "", false
+		}
+	}
+	if matches == 1 {
+		return found, true
+	}
+	return "", false
 }
 
 // countCommits asks git how far the two commits have diverged. This is the one

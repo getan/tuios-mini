@@ -128,3 +128,46 @@ func TestExternalGitTargetDoesNotNeedAPane(t *testing.T) {
 		t.Fatalf("external target acquired a pane identity: %#v", target)
 	}
 }
+
+func TestGitBranchDrawerRefreshKeepsSelectionByName(t *testing.T) {
+	m := NewOS(OSOptions{UserConfig: config.DefaultConfig()})
+	m.gitDrawer = gitDrawerState{
+		open: true, gen: 7, kind: review.HistoryBranches, title: "branches",
+		rows: []string{
+			"main origin/main 2026-01-01 subject",
+			"feature origin/feature 2026-01-02 subject",
+		},
+		selected: 1, selectionKey: "feature",
+	}
+	m.Update(gitHistoryMsg{Gen: 7, Rows: []string{
+		"main origin/main 2026-01-01 subject",
+		"new origin/new 2026-01-03 subject",
+		"feature origin/feature 2026-01-02 subject",
+	}})
+	if m.gitDrawer.selected != 2 || m.gitDrawer.rows[2] != "feature origin/feature 2026-01-02 subject" {
+		t.Fatalf("selection after refresh = %d %q, want the feature row", m.gitDrawer.selected, m.gitDrawer.rows[m.gitDrawer.selected])
+	}
+	if m.gitDrawer.selectionKey != "" {
+		t.Fatalf("selectionKey survived the answer: %q", m.gitDrawer.selectionKey)
+	}
+}
+
+func TestGitWatchRefreshesOnlyTheBranchesDrawer(t *testing.T) {
+	m := NewOS(OSOptions{UserConfig: config.DefaultConfig()})
+	m.gitDrawer = gitDrawerState{
+		open: true, gen: 4, kind: review.HistoryBranches,
+		rows:     []string{"main origin/main 2026-01-01 subject", "feature origin/feature 2026-01-02 subject"},
+		selected: 1, origin: gitStatusOrigin{External: true, Dir: "/tmp/repo"},
+	}
+	cmd := m.refreshGitDrawerOnWatch()
+	if cmd == nil {
+		t.Fatal("watcher did not refresh the open branches drawer")
+	}
+	if m.gitDrawer.gen != 5 || m.gitDrawer.selectionKey != "feature" || m.gitDrawer.loading {
+		t.Fatalf("refresh state = %#v, want gen=5 key=feature without loading", m.gitDrawer)
+	}
+	m.gitDrawer.kind = review.HistoryCommits
+	if m.refreshGitDrawerOnWatch() != nil {
+		t.Fatal("a non-branches drawer was refreshed by a worktree event")
+	}
+}

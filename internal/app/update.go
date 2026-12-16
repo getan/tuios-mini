@@ -1620,7 +1620,11 @@ func (m *OS) handleMsg(msg tea.Msg) (model tea.Model, cmd tea.Cmd) {
 		// interval and an in-flight read's timestamp.
 		m.gitStatus.inFlight = false
 		m.gitStatus.at = time.Time{}
-		return m, tea.Batch(m.GitStatusSyncCmd(), m.waitGitWatch())
+		cmds := []tea.Cmd{m.GitStatusSyncCmd(), m.waitGitWatch()}
+		if drawer := m.refreshGitDrawerOnWatch(); drawer != nil {
+			cmds = append(cmds, drawer)
+		}
+		return m, tea.Batch(cmds...)
 
 	case gitHistoryMsg:
 		if msg.Gen != m.gitDrawer.gen {
@@ -1638,7 +1642,32 @@ func (m *OS) handleMsg(msg tea.Msg) (model tea.Model, cmd tea.Cmd) {
 		if m.gitDrawer.kind == review.HistoryRepos {
 			rows = append([]string{gitRepoOpenRow}, rows...)
 		}
-		m.gitDrawer.rows, m.gitDrawer.selected, m.gitDrawer.scroll = rows, 0, 0
+		key := m.gitDrawer.selectionKey
+		m.gitDrawer.selectionKey = ""
+		selected, scroll := 0, 0
+		if key != "" {
+			for i, row := range rows {
+				if gitDrawerSelectionKey(m.gitDrawer.kind, row) == key {
+					selected = i
+					scroll = m.gitDrawer.scroll
+					break
+				}
+			}
+			visible := gitDrawerVisibleRows()
+			if selected < scroll {
+				scroll = selected
+			}
+			if selected >= scroll+visible {
+				scroll = selected - visible + 1
+			}
+			if maxScroll := max(0, len(rows)-visible); scroll > maxScroll {
+				scroll = maxScroll
+			}
+			if scroll < 0 {
+				scroll = 0
+			}
+		}
+		m.gitDrawer.rows, m.gitDrawer.selected, m.gitDrawer.scroll = rows, selected, scroll
 		return m, nil
 
 	case PaneAdminMsg:
