@@ -111,7 +111,7 @@ jobs:
       # The module still supports its go.mod floor; only the CI fuzzer is newer.
       - uses: actions/setup-go@v7
         with:
-          go-version: "1.27.3"
+          go-version: "1.27.5"
           cache-dependency-path: |
             go.sum
             vt/go.sum
@@ -186,7 +186,7 @@ jobs:
 
       - uses: actions/setup-go@v7
         with:
-          go-version: "1.27.3" # golang/go#75804 fix; see the fuzz job above
+          go-version: "1.27.5" # golang/go#75804 fix; see the fuzz job above
           cache-dependency-path: |
             go.sum
             vt/go.sum
