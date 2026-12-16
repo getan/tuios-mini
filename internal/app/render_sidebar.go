@@ -601,10 +601,7 @@ type sidebarTerminalEntry struct {
 	// draws a pane at rest as waiting.
 	Subagents int
 	Focused   bool
-	// Tag is the quiet right-hand mark saying which workspace the pane sits on,
-	// empty for a pane on the session's own current workspace and for one whose
-	// workspace this client cannot know. Resolved where the session's context is
-	// still in hand, so the row itself does not have to go looking for it.
+	// Tag names the pane's workspace, including the current one when known.
 	Tag string
 	// Host is the machine the pane's process runs on, empty for this one. A
 	// session can hold panes from several machines, and which one a pane is on
@@ -2521,21 +2518,8 @@ func (m *OS) sidebarTerminals(sessions []sessiontree.Node, sessionID string) []s
 		if node.IsCurrent {
 			e.WindowIndex = m.windowIndexByID(win.ID)
 		}
-		// A pane elsewhere is here for orientation and says where it went; a pane
-		// on the session's own workspace says nothing, because "here" is not
-		// information. A session whose workspace this client cannot know (an
-		// older daemon sends neither field) tags nothing at all rather than
-		// tagging everything.
 		e.workspace = win.Workspace
-		if node.Workspace > 0 && win.Workspace > 0 && win.Workspace != node.Workspace {
-			if node.IsCurrent {
-				e.Tag = m.workspaceTag(win.Workspace)
-			} else {
-				// Another session's workspace names are not on the wire, so its
-				// panes get the numbered form.
-				e.Tag = "w" + strconv.Itoa(win.Workspace)
-			}
-		}
+		e.Tag = m.sidebarWorkspaceTag(node, win.Workspace)
 		out = append(out, e)
 	}
 	// Ordered by where the workspaces are shown rather than by their numbers, so
@@ -2626,7 +2610,7 @@ func (m *OS) agentEntries(sessions []sessiontree.Node) []sidebarAgentEntry {
 				SessionLabel: s.Title,
 				WindowID:     win.ID,
 				Title:        win.Title,
-				WorkspaceTag: m.agentWorkspaceTag(s, win),
+				WorkspaceTag: m.sidebarWorkspaceTag(&s, win.Workspace),
 				State:        win.AgentState,
 				DoneSeen:     win.DoneSeen,
 				StateAt:      win.StateAt,
@@ -3064,10 +3048,6 @@ func (m *OS) sidebarTerminalRow(e sidebarTerminalEntry, cw int, pal overlay.Pale
 		}
 	}
 
-	// A pane on another workspace is here for orientation: it names the
-	// workspace it is on, so the row answers "where did it go" without a switch
-	// to find out. A pane on this workspace says nothing, because "here" is not
-	// information.
 	// The machine outranks the workspace in this slot. Both are orientation,
 	// but a workspace is where a pane is filed and a machine decides what a
 	// command typed into it does, so when only one of them fits it is this one.
@@ -3198,19 +3178,16 @@ func sidebarAgentName(e sidebarAgentEntry) string {
 	return "shell"
 }
 
-// agentWorkspaceTag names the workspace an agent pane sits on, so its row can
-// say where the pane lives the way a terminals row already does. It follows the
-// same rule as that row's tag: a pane on the session's own workspace says
-// nothing, because "here" is not information, and another session's workspace
-// names are not on the wire, so its panes get the numbered form.
-func (m *OS) agentWorkspaceTag(session sessiontree.Node, win sessiontree.Node) string {
-	if session.Workspace <= 0 || win.Workspace <= 0 || win.Workspace == session.Workspace {
+// sidebarWorkspaceTag keeps a pane's label stable across workspace switches
+// in both Terminals and Agents. Only the attached session supplies tab names.
+func (m *OS) sidebarWorkspaceTag(session *sessiontree.Node, ws int) string {
+	if session.Workspace <= 0 || ws <= 0 {
 		return ""
 	}
 	if session.IsCurrent {
-		return m.workspaceTag(win.Workspace)
+		return m.workspaceTag(ws)
 	}
-	return "w" + strconv.Itoa(win.Workspace)
+	return "w" + strconv.Itoa(ws)
 }
 
 // sidebarAgentNoteRow is the second line of a tall agent row: which agent is in

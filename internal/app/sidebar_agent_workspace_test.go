@@ -9,11 +9,29 @@ import (
 	"github.com/getan/tuios-mini/internal/sessiontree"
 )
 
-// TestAgentWorkspaceTag follows the rule the terminals row already applies: a
-// pane on the session's own workspace says nothing, a named workspace of this
-// session is named, and a pane of another session gets the numbered form
-// because its workspace names are not on the wire.
-func TestAgentWorkspaceTag(t *testing.T) {
+func TestSidebarKeepsWorkspaceNamesOnFocus(t *testing.T) {
+	m, _ := sectionsTestOS(t, 120, 40)
+	m.WorkspaceNames = map[int]string{1: "trader", 2: "extras"}
+	for _, ws := range []int{1, 2, 1} {
+		m.CurrentWorkspace = ws
+		tree := sessiontree.Build([]sessiontree.SessionInput{{
+			Name: "main", IsCurrent: true, CurrentWorkspace: ws,
+			Windows: []sessiontree.WindowInput{
+				{ID: "aaaaaaaa1111", Title: "shell", Workspace: 1, Focused: ws == 1},
+				{ID: "cccccccc3333", Title: "build", Workspace: 2, Focused: ws == 2, AgentState: "working", Harness: "golder"},
+			},
+		}})
+		lines := railPlain(t, m, tree)
+		for _, pair := range [][2]string{{"shell", "trader"}, {"golder", "extras"}} {
+			i := lineOf(lines, pair[0])
+			if i < 0 || !strings.Contains(lines[i], pair[1]) {
+				t.Errorf("workspace %d: want %q beside %q:\n%s", ws, pair[1], pair[0], strings.Join(lines, "\n"))
+			}
+		}
+	}
+}
+
+func TestSidebarWorkspaceTag(t *testing.T) {
 	m := newNarrowOS(t, 80, 30)
 	m.Settings = config.Global
 
@@ -21,18 +39,18 @@ func TestAgentWorkspaceTag(t *testing.T) {
 	cases := []struct {
 		name    string
 		session sessiontree.Node
-		win     sessiontree.Node
+		ws      int
 		want    string
 	}{
-		{name: "same workspace", session: here, win: sessiontree.Node{Workspace: 2}, want: ""},
-		{name: "unnamed other workspace", session: here, win: sessiontree.Node{Workspace: 3}, want: "w3"},
-		{name: "foreign session", session: sessiontree.Node{ID: "t", Workspace: 1}, win: sessiontree.Node{Workspace: 4}, want: "w4"},
-		{name: "unknown workspace", session: here, win: sessiontree.Node{}, want: ""},
-		{name: "unknown session workspace", session: sessiontree.Node{ID: "u", IsCurrent: true}, win: sessiontree.Node{Workspace: 3}, want: ""},
+		{name: "same workspace", session: here, ws: 2, want: "w2"},
+		{name: "unnamed other workspace", session: here, ws: 3, want: "w3"},
+		{name: "foreign session", session: sessiontree.Node{ID: "t", Workspace: 1}, ws: 4, want: "w4"},
+		{name: "unknown workspace", session: here, want: ""},
+		{name: "unknown session workspace", session: sessiontree.Node{ID: "u", IsCurrent: true}, ws: 3, want: ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := m.agentWorkspaceTag(tc.session, tc.win); got != tc.want {
+			if got := m.sidebarWorkspaceTag(&tc.session, tc.ws); got != tc.want {
 				t.Fatalf("tag = %q, want %q", got, tc.want)
 			}
 		})
