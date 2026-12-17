@@ -1576,8 +1576,9 @@ tuios close-window -s work 86e5e19f
 
 ### `tuios close-workspace`
 
-Close every pane on a workspace, like tmux `kill-window`. Without a number,
-tuios closes the panes of the current workspace.
+Close a workspace, like tmux `kill-window`: close every pane on it and clear
+its name so it no longer appears as a tab. Without a number, tuios closes the
+current workspace; closing the current workspace shows a neighbouring tab.
 
 **Usage:**
 ```bash
@@ -1591,7 +1592,8 @@ tuios close-workspace [flags] [workspace]
 Scratch panes stay open. To close a scratch group, name its scratch workspace.
 A pane that runs this command needs the `admin` grant. The
 `close_workspace` action does the same from the keyboard, and the `Close` row of
-a workspace tab's right-click menu in the dock does it for that tab's workspace.
+a workspace tab's right-click menu in the dock does it for that tab's
+workspace, including an empty named tab.
 See [KEYBINDINGS.md](KEYBINDINGS.md#close-every-pane-on-a-workspace).
 
 **Examples:**

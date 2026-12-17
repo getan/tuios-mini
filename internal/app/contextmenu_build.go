@@ -333,10 +333,11 @@ func (m *OS) dockItemMenu(windowIndex int) (string, []ContextMenuItem) {
 //
 // The title is what the tab says, so the menu names the workspace it will act
 // on even when that workspace is not the one being shown. Every row acts on the
-// tab's workspace, Close included: it raises close_workspace's confirmation for
-// this workspace, and is dimmed when the workspace has no pane to close.
+// tab's workspace, Close included: with panes it raises close_workspace's
+// confirmation, without panes it removes the empty tab directly. Close is never
+// dimmed, because an empty named tab is still a tab the user can close.
 func (m *OS) workspacePillMenu(ws int) (string, []ContextMenuItem) {
-	closeItem := m.item(glyphClose, "Close", "close_workspace", len(m.workspacePanes(ws)) == 0)
+	closeItem := m.item(glyphClose, "Close", "close_workspace", false)
 	closeItem.Warn = true
 	return printableTitle(m.WorkspaceLabel(ws)), []ContextMenuItem{
 		m.item(glyphSwitch, "Switch to", "workspace_pill_switch", ws == m.CurrentWorkspace),

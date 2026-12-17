@@ -2481,9 +2481,10 @@ Response:
 
 ### close-workspace
 
-Close every pane on a workspace, like tmux `kill-window`. A scratch pane stays
-unless the workspace named is its scratch workspace. A pane that calls it needs
-the `admin` grant.
+Close a workspace tab: clear its name, close every pane on it, and when it is
+the current workspace switch to a neighbouring tab. A scratch pane stays unless
+the workspace named is its scratch workspace. A pane that calls it needs the
+`admin` grant.
 
 Params: `session` (optional), `workspace` (optional; defaults to the current
 workspace).
@@ -2497,7 +2498,7 @@ Request:
 Response:
 
 ```json
-{"result": {"type": "workspace_closed", "workspace": 2, "closed": ["a6e55709-...", "75684348-..."]}}
+{"result": {"type": "workspace_closed", "workspace": 2, "closed": ["a6e55709-...", "75684348-..."], "cleared_name": true, "switched_to": 1}}
 ```
 
 ### pip

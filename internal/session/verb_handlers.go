@@ -808,9 +808,11 @@ func (d *Daemon) closeWindowOfPTY(sess *Session, ptyID string, popupOnly bool) {
 	})
 }
 
-// verbCloseWorkspace closes every pane on one workspace. A scratch pane is
-// left alone unless the workspace named is a scratch workspace: a scratch
-// group is closed only when it is the target.
+// verbCloseWorkspace closes a workspace tab: it clears the workspace's name,
+// closes every pane on it, and when the workspace being closed is the one on
+// screen switches to a neighbouring tab so the closed tab does not remain
+// current. A scratch pane is left alone unless the workspace named is a scratch
+// workspace: a scratch group is closed only when it is the target.
 func (d *Daemon) verbCloseWorkspace(_ *connState, params json.RawMessage) (any, *verbError) {
 	var p struct {
 		Session   string `json:"session"`
@@ -831,6 +833,14 @@ func (d *Daemon) verbCloseWorkspace(_ *connState, params json.RawMessage) (any, 
 	if !state.workspaceAccepts(ws) {
 		return nil, invalidParam("workspace", fmt.Sprintf("workspace %d does not exist. Use a number from 1 to %d", ws, state.workspaceBound()))
 	}
+	wasCurrent := state.CurrentWorkspace == ws
+	clearedName := false
+	if !IsScratchWorkspace(ws) && state.WorkspaceNames[ws] != "" {
+		if err := sess.SetDaemonWorkspaceName(ws, ""); err != nil {
+			return nil, invalidParam("workspace", err.Error())
+		}
+		clearedName = true
+	}
 	ids := WindowsToCloseOnWorkspace(state.Windows, ws)
 	closed := make([]string, 0, len(ids))
 	for _, id := range ids {
@@ -843,7 +853,25 @@ func (d *Daemon) verbCloseWorkspace(_ *connState, params json.RawMessage) (any, 
 		}
 		closed = append(closed, id)
 	}
-	return map[string]any{"type": "workspace_closed", "workspace": ws, "closed": closed}, nil
+	switchedTo := 0
+	state = sess.GetState()
+	if wasCurrent {
+		if state.CurrentWorkspace != ws {
+			switchedTo = state.CurrentWorkspace
+		} else if next := workspaceNeighbourAfterClose(state, ws); next != 0 {
+			if err := sess.SwitchDaemonWorkspace(next); err != nil {
+				return nil, mapResolveErr(err, sess)
+			}
+			switchedTo = next
+		}
+	}
+	return map[string]any{
+		"type":         "workspace_closed",
+		"workspace":    ws,
+		"closed":       closed,
+		"cleared_name": clearedName,
+		"switched_to":  switchedTo,
+	}, nil
 }
 
 // WindowsToCloseOnWorkspace is the windows close-workspace closes on ws, in

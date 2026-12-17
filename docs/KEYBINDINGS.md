@@ -797,27 +797,28 @@ See [LAYOUT_MODES.md](LAYOUT_MODES.md#master-stack-layout).
 
 ## Close every pane on a workspace
 
-The `close_workspace` action closes every pane on the current workspace. It is
-the same as tmux `kill-window`. Use it to close the panes that `tuios xpanes`
-opened. The action has no default key. The command palette has the entry
-"Close workspace". To bind it, add it to a section. This example uses
-`Ctrl+B Alt+X`, because `Ctrl+B X` closes the session:
+The `close_workspace` action closes a workspace tab, like tmux `kill-window`:
+it closes every pane on the workspace and clears its name. When it closes the
+workspace on screen, it switches to a neighbouring tab. Use it to close the
+panes that `tuios xpanes` opened. The action has no default key. The command
+palette has the entry "Close workspace". To bind it, add it to a section. This
+example uses `Ctrl+B Alt+X`, because `Ctrl+B X` closes the session:
 
 ```toml
 [keybindings.prefix_mode]
 close_workspace = ["alt+x"]
 ```
 
-The action asks first. The dialog names the workspace and shows how many panes
-close and how many agents are in them. `Cancel` is the default row. Scratch
-panes stay open.
+When the workspace has panes the action asks first. The dialog names the
+workspace and shows how many panes close and how many agents are in them.
+`Cancel` is the default row. Scratch panes stay open.
 
 Right-click a workspace tab in the dock to close that workspace, whether or not
 it is the one on screen. The tab's menu has the rows `Switch to`, `Rename` and
 `Close`. `Close` is the same `close_workspace` action as the key and the palette
 entry, with the same dialog, but it acts on the tab's workspace instead of the
-current one. It is dimmed when the workspace has no pane to close. Closing a
-workspace that is not on screen leaves the view where it is.
+current one. An empty named tab can also be closed: it removes the name without
+asking. Closing a workspace that is not on screen leaves the view where it is.
 
 `tuios close-workspace` does the same from a shell. See
 [CLI_REFERENCE.md](CLI_REFERENCE.md#tuios-close-workspace).

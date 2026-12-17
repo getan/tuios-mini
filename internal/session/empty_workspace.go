@@ -155,3 +155,41 @@ func (s *Session) returnFromEmptyLocked(state *SessionState, emptied int) {
 		state.FocusHistory = RecordFocus(state.FocusHistory, target, focus)
 	}
 }
+
+// workspaceNeighbourAfterClose returns the workspace to show when ws is closed:
+// the nearest one before it in display order that holds a pane, else the nearest
+// after it, then the same order among named empty workspaces, and finally the
+// nearest workspace slot. The final step matters when the closed workspace was
+// current and is empty: every slot is a place the session can show, so closing
+// the empty current tab moves to the neighbour instead of leaving the closed
+// number on screen.
+func workspaceNeighbourAfterClose(state *SessionState, ws int) int {
+	if state == nil || ws < 1 || ws > state.workspaceBound() {
+		return 0
+	}
+	order := herdrWorkspaceOrder(state)
+	at := slices.Index(order, ws)
+	if at < 0 {
+		return 0
+	}
+	choose := func(match func(int) bool) int {
+		for i := at - 1; i >= 0; i-- {
+			if match(order[i]) {
+				return order[i]
+			}
+		}
+		for i := at + 1; i < len(order); i++ {
+			if match(order[i]) {
+				return order[i]
+			}
+		}
+		return 0
+	}
+	if next := choose(func(n int) bool { return hasPanes(state, n) }); next != 0 {
+		return next
+	}
+	if next := choose(func(n int) bool { return state.WorkspaceNames[n] != "" }); next != 0 {
+		return next
+	}
+	return choose(func(int) bool { return true })
+}

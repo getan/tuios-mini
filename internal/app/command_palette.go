@@ -776,8 +776,7 @@ func GetCommandPaletteItems(s *config.Settings) []CommandPaletteItem {
 			Name:     "Close workspace",
 			Category: "Window",
 			Action: func(m *OS) (*OS, tea.Cmd) {
-				m.OpenWorkspaceClose()
-				return m, nil
+				return m, m.OpenWorkspaceClose()
 			},
 		},
 		{

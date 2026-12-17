@@ -255,8 +255,7 @@ func (m *OS) SessionCloseActivate(idx int) tea.Cmd {
 		return nil
 	}
 	if ws != 0 {
-		m.CloseWorkspacePanes(ws)
-		return nil
+		return m.CloseWorkspacePanes(ws)
 	}
 	if target != "" {
 		m.KillOtherSession(target)

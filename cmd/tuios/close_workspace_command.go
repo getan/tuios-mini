@@ -9,16 +9,17 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// newCloseWorkspaceCommand builds `tuios close-workspace`: close every pane on
-// a workspace in one call, like tmux kill-window.
+// newCloseWorkspaceCommand builds `tuios close-workspace`: close a workspace
+// tab, its panes and its name, in one call, like tmux kill-window.
 func newCloseWorkspaceCommand() *cobra.Command {
 	var sessionName string
 	var jsonOutput bool
 	cmd := &cobra.Command{
 		Use:   "close-workspace [workspace]",
-		Short: "Close every pane on a workspace",
-		Long: `Close every pane on a workspace, like tmux kill-window. Without a number,
-tuios closes the panes of the current workspace.
+		Short: "Close a workspace (its panes and name)",
+		Long: `Close a workspace, like tmux kill-window: close every pane on it and clear
+its name so it no longer appears as a tab. Without a number, tuios closes the
+current workspace; closing the current workspace shows a neighbouring tab.
 
 Inside a tuios pane, the session is the session of the pane. Outside, it is the
 most recently active session. -s names a different one.
@@ -70,23 +71,28 @@ func runCloseWorkspace(sessionName string, ws int, jsonOutput bool) error {
 		return printVerbResultOn(t, raw, true)
 	}
 	var res struct {
-		Workspace int      `json:"workspace"`
-		Closed    []string `json:"closed"`
+		Workspace   int      `json:"workspace"`
+		Closed      []string `json:"closed"`
+		ClearedName bool     `json:"cleared_name"`
+		SwitchedTo  int      `json:"switched_to"`
 	}
 	if err := json.Unmarshal(raw, &res); err != nil {
 		return fmt.Errorf("failed to parse response: %w", err)
 	}
-	fmt.Println(closeWorkspaceSummary(res.Workspace, len(res.Closed)))
+	fmt.Println(closeWorkspaceSummary(res.Workspace, len(res.Closed), res.ClearedName, res.SwitchedTo))
 	return nil
 }
 
 // closeWorkspaceSummary is the line close-workspace prints.
-func closeWorkspaceSummary(ws, n int) string {
-	switch n {
-	case 0:
-		return fmt.Sprintf("Workspace %d has no panes to close.", ws)
-	case 1:
+func closeWorkspaceSummary(ws, n int, clearedName bool, switchedTo int) string {
+	switch {
+	case n == 1:
 		return fmt.Sprintf("Closed 1 pane on workspace %d.", ws)
+	case n > 1:
+		return fmt.Sprintf("Closed %d panes on workspace %d.", n, ws)
+	case clearedName || switchedTo != 0:
+		return fmt.Sprintf("Closed workspace %d.", ws)
+	default:
+		return fmt.Sprintf("Workspace %d has no panes to close.", ws)
 	}
-	return fmt.Sprintf("Closed %d panes on workspace %d.", n, ws)
 }

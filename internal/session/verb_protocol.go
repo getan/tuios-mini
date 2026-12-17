@@ -1230,14 +1230,16 @@ func init() {
 			handler:     (*Daemon).verbCloseWindow,
 		},
 		"close-workspace": {
-			description: "Close every pane on a workspace, like tmux kill-window. Scratch panes stay unless the workspace named is their scratch workspace. A pane that calls it needs the admin grant.",
+			description: "Close a workspace tab: clear its name, close every pane on it, and when it is the current workspace switch to a neighbouring tab. Scratch panes stay unless the workspace named is their scratch workspace. A pane that calls it needs the admin grant.",
 			params: []verbParam{
 				sessionParam,
-				{Name: "workspace", Type: "int", Description: "Workspace whose panes to close. Omit for the current one."},
+				{Name: "workspace", Type: "int", Description: "Workspace to close. Omit for the current one."},
 			},
 			returns: []verbParam{
-				{Name: "workspace", Type: "int", Description: "The workspace whose panes were closed."},
+				{Name: "workspace", Type: "int", Description: "The workspace that was closed."},
 				{Name: "closed", Type: "[]string", Description: "Ids of the windows that were closed, in window order."},
+				{Name: "cleared_name", Type: "bool", Description: "Whether the workspace had a name that was cleared."},
+				{Name: "switched_to", Type: "int", Description: "The workspace shown after closing the current one, or 0 when no switch happened."},
 			},
 			examples: []string{`{"id":1,"verb":"close-workspace","params":{"session":"work","workspace":2}}`},
 			handler:  (*Daemon).verbCloseWorkspace,
