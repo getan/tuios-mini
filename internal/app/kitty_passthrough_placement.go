@@ -174,12 +174,11 @@ func (kp *KittyPassthrough) RefreshAllPlacements(getAllWindows func() map[string
 			newHostX := info.WindowX + info.ContentOffsetX + st.guestX
 			newHostY := info.WindowY + info.ContentOffsetY + st.guestY
 
-			// Clamp the visible cell area to the box the panes are laid out in,
-			// so a frame cannot paint over the sidebar rail or the dock the way
-			// the regular path's clamp stops it doing. Like the regular path,
-			// also keep the final screen row free: an image reaching the last
-			// row makes the host terminal scroll and cascades into duplicate
-			// frames.
+			// Clamp the visible cell area to the painted pane and the layout box,
+			// so a stale frame cannot paint over another pane, the sidebar rail,
+			// or the dock. Like the regular path, also keep the final screen row
+			// free: an image reaching it makes the host terminal scroll and
+			// cascades into duplicate frames.
 			//
 			// Only the right and bottom edges are clamped here. This path's
 			// frames carry a source rectangle anchored at x=0,y=0
@@ -394,12 +393,11 @@ func (kp *KittyPassthrough) RefreshAllPlacements(getAllWindows func() map[string
 			imageCellWidth := maxShowableCols
 			imageCellHeight := maxShowableRows
 
-			// Clip to the box the panes are laid out in, not to the raw screen.
-			// See WindowPositionInfo.LayoutX for why the two differ and why the
-			// difference is only ever visible on an image: the rail and the dock
-			// are composed over the pane layer, so a pane hanging under them
-			// still draws no cell there, while a kitty placement is painted by
-			// the host over the finished frame and covers whatever is beneath.
+			// Clip to the painted pane as well as the layout box, not just the
+			// raw screen. A zoom animation can shrink the pane before its guest
+			// redraws. See WindowPositionInfo.LayoutX for the reserved rail and
+			// dock: a kitty placement is painted over the finished frame and
+			// otherwise covers whatever is beneath it.
 			//
 			// A crop off the left or the top is a crop of the image as well as
 			// of the cell area, so it is carried in ClipLeft/ClipTop for

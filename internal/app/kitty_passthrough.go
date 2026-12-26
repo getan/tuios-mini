@@ -417,10 +417,10 @@ type WindowPositionInfo struct {
 	Width          int
 	Height         int
 	// ContentWidth/ContentHeight are the cells the guest has been told it has.
-	// Every measurement of an image against its pane uses these rather than
-	// Width and Height less the border allowance, because the guest draws to
-	// what it was told and a bitmap can only match that. See
-	// terminal.GeometrySnapshot.
+	// Image geometry is measured against this announced size, because that is
+	// what the guest drew. The resulting placement is also clipped to the
+	// current painted pane; these sizes can differ during a zoom animation.
+	// See terminal.GeometrySnapshot.
 	ContentWidth       int
 	ContentHeight      int
 	Visible            bool
@@ -457,7 +457,7 @@ type WindowPositionInfo struct {
 const placementBoundsSlack = 1 << 30
 
 // placementBounds is the half-open screen rectangle a placement may draw in:
-// the pane layout box, further bounded by the screen itself.
+// the intersection of the pane's painted content, the layout box and screen.
 func (info *WindowPositionInfo) placementBounds() (x0, y0, x1, y1 int) {
 	x1, y1 = info.ScreenWidth, info.ScreenHeight
 	if x1 <= 0 {
@@ -473,6 +473,23 @@ func (info *WindowPositionInfo) placementBounds() (x0, y0, x1, y1 int) {
 	if info.LayoutH > 0 {
 		y0 = max(info.LayoutY, 0)
 		y1 = min(y1, info.LayoutY+info.LayoutH)
+	}
+	// A zoom or layout animation moves the painted rectangle ahead of the size
+	// announced to its guest. Keep measuring the bitmap against the announced
+	// size, but crop it to the pane actually on this frame; otherwise a stale
+	// browser frame paints over neighbouring panes until the guest is resized.
+	// During an interactive resize the view hides images and the placement pass
+	// deliberately holds their geometry until the gesture settles, avoiding a
+	// stream of re-placements and flicker. Do not change that contract here.
+	if !info.IsBeingManipulated {
+		if info.Width > 0 {
+			x0 = max(x0, info.WindowX+info.ContentOffsetX)
+			x1 = min(x1, info.WindowX+info.Width-info.ContentOffsetX)
+		}
+		if info.Height > 0 {
+			y0 = max(y0, info.WindowY+info.ContentOffsetY)
+			y1 = min(y1, info.WindowY+info.Height-info.ContentOffsetY)
+		}
 	}
 	return x0, y0, x1, y1
 }
