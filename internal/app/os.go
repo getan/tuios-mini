@@ -357,7 +357,7 @@ type OS struct {
 	HelpCategory           int                           // Current help category index (for left/right navigation)
 	HelpSearchMode         bool                          // True when help search is active
 	HelpSearchQuery        string                        // Current search query in help menu
-	CurrentWorkspace       int                           // Current active workspace (1-9)
+	CurrentWorkspace       int                           // Current active workspace (1-99)
 	NumWorkspaces          int                           // Total number of workspaces
 	WorkspaceFocus         map[int]int                   // Remembers focused window per workspace
 	FocusHistory           map[int][]string              // Newest-first focus history per workspace

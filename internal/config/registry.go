@@ -758,6 +758,7 @@ var ActionDescriptions = map[string]string{
 	// Reached by the chord and by a dock pill's menu, so both name it the same.
 	"workspace_prefix_rename": "Rename workspace",
 	"workspace_pill_switch":   "Switch to workspace",
+	"move_to_workspace":       "Move the focused pane to the selected workspace and follow it",
 
 	// Layout
 	"snap_left":                 "Snap or focus left",

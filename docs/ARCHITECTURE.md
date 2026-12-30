@@ -40,7 +40,7 @@ graph TB
     subgraph "Application Layer"
         OS[OS: Window Manager]
         IH[Input Handler]
-        WS[Workspace Manager 1-9]
+        WS[Workspace Manager 1-99]
         ANI[Animation System]
     end
 

@@ -724,7 +724,7 @@ func freeWorkspace(st *SessionState) int {
 	for _, w := range st.Windows {
 		used[max(w.Workspace, 1)] = true
 	}
-	for n := 1; n <= 9; n++ {
+	for n := 1; n <= st.workspaceBound(); n++ {
 		if !used[n] {
 			return n
 		}

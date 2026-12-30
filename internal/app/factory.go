@@ -71,7 +71,7 @@ type OSOptions struct {
 	// pane, whatever [startup] says and whether the session is new or not.
 	StartInTerminalMode bool
 
-	// NumWorkspaces sets the number of workspaces (default: 9).
+	// NumWorkspaces sets the number of workspaces (default: 99).
 	NumWorkspaces int
 
 	// Width and Height set the initial terminal size.
@@ -174,7 +174,7 @@ func NewOS(opts OSOptions) *OS {
 
 	numWorkspaces := opts.NumWorkspaces
 	if numWorkspaces <= 0 {
-		numWorkspaces = 9
+		numWorkspaces = config.MaxWorkspaces
 	}
 
 	// Snapshot the terminal this connection is on, once. Everything downstream

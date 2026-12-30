@@ -432,3 +432,191 @@ func TestContextMenuScrollKeepsSelectionVisible(t *testing.T) {
 		}
 	}
 }
+
+// moveMenuOS is ctxMenuOS with workspace tabs named and numbered past nine,
+// which is what the pane menu's Move to submenu has to list.
+func moveMenuOS(t *testing.T) *OS {
+	t.Helper()
+	m := ctxMenuOS(t, 120, 40)
+	m.WorkspaceNames = map[int]string{1: "editor", 2: "build", 12: "deploy"}
+	m.Windows = append(m.Windows, &terminal.Window{
+		ID: "c", CustomName: "deploy", Width: 20, Height: 10, Workspace: 12,
+	})
+	m.CurrentWorkspace, m.FocusedWindow = 1, 0
+	return m
+}
+
+func findMoveToItem(items []ContextMenuItem) *ContextMenuItem {
+	for i := range items {
+		if items[i].Label == "Move to" {
+			return &items[i]
+		}
+	}
+	return nil
+}
+
+// TestPaneMenuMoveToListUsesWorkspaceTabLabels pins that Move to opens a list
+// of the visible dock tabs, addressed by their tab labels, and that a workspace
+// past nine is listed and reachable like any other.
+func TestPaneMenuMoveToListUsesWorkspaceTabLabels(t *testing.T) {
+	m := moveMenuOS(t)
+	if m.NumWorkspaces != config.MaxWorkspaces {
+		t.Fatalf("default NumWorkspaces = %d, want %d", m.NumWorkspaces, config.MaxWorkspaces)
+	}
+
+	_, items := m.paneMenu(0)
+	move := findMoveToItem(items)
+	if move == nil {
+		t.Fatal("pane menu has no Move to row")
+	}
+	if move.Dim {
+		t.Fatal("Move to is dimmed although another workspace tab is visible")
+	}
+	if move.Hint == "" {
+		t.Fatal("Move to has no submenu marker")
+	}
+	if move.SubmenuTitle != "Move to workspace" {
+		t.Fatalf("Move to submenu title = %q, want %q", move.SubmenuTitle, "Move to workspace")
+	}
+
+	tabs := m.dockTabs()
+	wantOrder := m.occupiedWorkspaces()
+	wantLabels := make(map[int]string, len(wantOrder))
+	for _, ws := range wantOrder {
+		wantLabels[ws] = m.workspaceTabText(&tabs, ws)
+	}
+	if !strings.Contains(wantLabels[12], "deploy") {
+		t.Fatalf("workspace 12 tab label = %q, want it to carry its name", wantLabels[12])
+	}
+
+	var gotOrder []int
+	back := false
+	for _, it := range move.Submenu {
+		if it.Sep {
+			continue
+		}
+		if it.Back {
+			back = true
+			continue
+		}
+		if it.Action != "move_to_workspace" {
+			t.Errorf("submenu row %q action = %q, want move_to_workspace", it.Label, it.Action)
+		}
+		if it.Label != wantLabels[it.Workspace] {
+			t.Errorf("submenu row for workspace %d label = %q, want tab label %q",
+				it.Workspace, it.Label, wantLabels[it.Workspace])
+		}
+		if it.Dim != (it.Workspace == 1) {
+			t.Errorf("submenu row for workspace %d dim = %v, want only the current workspace dimmed",
+				it.Workspace, it.Dim)
+		}
+		gotOrder = append(gotOrder, it.Workspace)
+	}
+	if len(gotOrder) != len(wantOrder) {
+		t.Fatalf("submenu lists workspaces %v, want %v", gotOrder, wantOrder)
+	}
+	for i := range gotOrder {
+		if gotOrder[i] != wantOrder[i] {
+			t.Fatalf("submenu lists workspaces %v, want %v", gotOrder, wantOrder)
+		}
+	}
+	if !back {
+		t.Fatal("Move to submenu has no Back row")
+	}
+
+	// With only one visible tab there is nowhere to move, so the row dims.
+	single := ctxMenuOS(t, 120, 40)
+	_, items = single.paneMenu(0)
+	singleMove := findMoveToItem(items)
+	if singleMove == nil {
+		t.Fatal("single-workspace pane menu has no Move to row")
+	}
+	if !singleMove.Dim {
+		t.Fatal("Move to is live although the pane's workspace is the only tab")
+	}
+}
+
+// TestContextMenuClickOpensAndPicksMoveToWorkspace covers the pointer path:
+// clicking Move to opens the second-level menu, Back returns to the parent, and
+// clicking a workspace row hands its workspace target to the action.
+func TestContextMenuClickOpensAndPicksMoveToWorkspace(t *testing.T) {
+	m := moveMenuOS(t)
+	m.OpenContextMenu(10, 5)
+	cm := m.ContextMenu
+	if cm == nil {
+		t.Fatal("pane menu did not open")
+	}
+	moveIdx := -1
+	for i, it := range cm.Items {
+		if it.Label == "Move to" {
+			moveIdx = i
+			break
+		}
+	}
+	if moveIdx < 0 {
+		t.Fatal("pane menu has no Move to row")
+	}
+
+	cm.Selected = moveIdx
+	m.renderOverlays()
+	row := moveIdx - cm.ScrollFrom
+	action, consumed := m.ContextMenuClick(cm.BoundsX+3, cm.FirstRowY+row)
+	if !consumed || action != "" {
+		t.Fatalf("clicking Move to returned action=%q consumed=%v, want the submenu open with no action", action, consumed)
+	}
+	if m.ContextMenu == nil || m.ContextMenu.Title != "Move to workspace" {
+		t.Fatalf("after clicking Move to, menu = %+v, want the Move to workspace submenu", m.ContextMenu)
+	}
+	if m.ContextMenu.Parent != cm {
+		t.Fatal("submenu did not keep its parent menu for Back")
+	}
+
+	child := m.ContextMenu
+	backIdx := -1
+	for i, it := range child.Items {
+		if it.Back {
+			backIdx = i
+			break
+		}
+	}
+	if backIdx < 0 {
+		t.Fatal("Move to submenu has no Back row")
+	}
+	child.Selected = backIdx
+	m.renderOverlays()
+	_, consumed = m.ContextMenuClick(child.BoundsX+3, child.FirstRowY+backIdx-child.ScrollFrom)
+	if !consumed || m.ContextMenu != cm {
+		t.Fatalf("clicking Back did not return to the parent menu: consumed=%v menu=%+v", consumed, m.ContextMenu)
+	}
+
+	cm.Selected = moveIdx
+	m.renderOverlays()
+	_, consumed = m.ContextMenuClick(cm.BoundsX+3, cm.FirstRowY+moveIdx-cm.ScrollFrom)
+	if !consumed || m.ContextMenu == nil || m.ContextMenu.Title != "Move to workspace" {
+		t.Fatalf("reopening Move to failed: consumed=%v menu=%+v", consumed, m.ContextMenu)
+	}
+	child = m.ContextMenu
+	targetIdx := -1
+	for i, it := range child.Items {
+		if it.Action == "move_to_workspace" && it.Workspace == 12 {
+			targetIdx = i
+			break
+		}
+	}
+	if targetIdx < 0 {
+		t.Fatal("Move to submenu does not list workspace 12")
+	}
+	child.Selected = targetIdx
+	m.renderOverlays()
+	action, consumed = m.ContextMenuClick(child.BoundsX+3, child.FirstRowY+targetIdx-child.ScrollFrom)
+	if !consumed || action != "move_to_workspace" {
+		t.Fatalf("clicking workspace 12 returned action=%q consumed=%v, want move_to_workspace", action, consumed)
+	}
+	if m.ContextMenu != nil {
+		t.Fatal("menu stayed open after choosing a workspace")
+	}
+	if got := m.TakeMenuWorkspace(); got != 12 {
+		t.Fatalf("chosen workspace target = %d, want 12", got)
+	}
+	m.ClearMenuTarget()
+}

@@ -105,6 +105,18 @@ type ContextMenuItem struct {
 	Dim    bool
 	// Warn draws the label in the destructive color.
 	Warn bool
+	// Submenu makes this row open a second-level menu instead of dispatching
+	// Action. Its rows are built like any other menu rows, so they follow the
+	// same registry and input rules.
+	Submenu []ContextMenuItem
+	// SubmenuTitle titles the second-level menu; empty uses Label.
+	SubmenuTitle string
+	// Workspace is a workspace target for a row that picks one from a list,
+	// such as move_to_workspace. A zero value falls back to the menu's own
+	// Workspace, which is what a dock pill's rows carry.
+	Workspace int
+	// Back returns to the parent menu instead of dispatching Action.
+	Back bool
 }
 
 // ContextMenu is an open context menu: its rows, the selection, the screen cell
@@ -159,6 +171,10 @@ type ContextMenu struct {
 	// user can see, not against a scroll offset that may have moved since.
 	Scroll     int
 	ScrollFrom int
+
+	// Parent is the menu a second-level menu was opened from, nil at the top
+	// level. A Back row restores it.
+	Parent *ContextMenu
 }
 
 // selectable reports whether row i can be highlighted and run.
@@ -248,18 +264,83 @@ func (m *OS) ContextMenuSelectedAction() string {
 	if cm == nil || !cm.selectable(cm.Selected) {
 		return ""
 	}
-	action := cm.Items[cm.Selected].Action
-	m.carryMenuTarget(cm)
+	item := cm.Items[cm.Selected]
+	if item.Back || len(item.Submenu) > 0 {
+		return ""
+	}
+	return m.takeContextItem(cm, item)
+}
+
+// takeContextItem carries what the row targets and returns its action ID.
+func (m *OS) takeContextItem(cm *ContextMenu, item ContextMenuItem) string {
+	action := item.Action
+	m.carryMenuTarget(cm, item)
 	if IsPaneControlAction(action) {
 		m.menuPaneControl = action
 	}
 	return action
 }
 
+// ContextMenuActivateSelected takes the highlighted row. A submenu opens and a
+// Back row returns to its parent, leaving the menu open with no action to
+// dispatch. Any other row closes the menu and returns its action ID for the
+// caller to dispatch; an empty action means nothing runs.
+func (m *OS) ContextMenuActivateSelected() string {
+	cm := m.ContextMenu
+	if cm == nil || !cm.selectable(cm.Selected) {
+		return ""
+	}
+	item := cm.Items[cm.Selected]
+	switch {
+	case item.Back:
+		m.ContextMenu = cm.Parent
+		return ""
+	case len(item.Submenu) > 0:
+		m.openContextSubmenu(cm, item)
+		return ""
+	default:
+		action := m.takeContextItem(cm, item)
+		m.CloseContextMenu()
+		return action
+	}
+}
+
+// openContextSubmenu replaces the current menu with the row's second-level
+// menu, keeping the parent so Back can return to it.
+func (m *OS) openContextSubmenu(parent *ContextMenu, item ContextMenuItem) {
+	title := item.SubmenuTitle
+	if title == "" {
+		title = item.Label
+	}
+	child := &ContextMenu{
+		Title:       title,
+		Target:      parent.Target,
+		Items:       item.Submenu,
+		Selected:    -1,
+		WindowIndex: parent.WindowIndex,
+		Workspace:   parent.Workspace,
+		SessionID:   parent.SessionID,
+		Repo:        parent.Repo,
+		File:        parent.File,
+		AnchorX:     parent.AnchorX,
+		AnchorY:     parent.AnchorY,
+		ItemH:       parent.ItemH,
+		Parent:      parent,
+	}
+	child.Selected = child.Next(1)
+	m.ContextMenu = child
+}
+
 // carryMenuTarget hands what the menu was opened on to the dispatch of the row
-// being taken. See TakeMenuWorkspace.
-func (m *OS) carryMenuTarget(cm *ContextMenu) {
-	m.menuWorkspace, m.menuSession, m.menuRepo, m.menuFile = cm.Workspace, cm.SessionID, cm.Repo, cm.File
+// being taken. A row that picks a workspace carries its own target; otherwise
+// the menu's Workspace stands, as it does for a dock pill's rows. See
+// TakeMenuWorkspace.
+func (m *OS) carryMenuTarget(cm *ContextMenu, item ContextMenuItem) {
+	workspace := cm.Workspace
+	if item.Workspace != 0 {
+		workspace = item.Workspace
+	}
+	m.menuWorkspace, m.menuSession, m.menuRepo, m.menuFile = workspace, cm.SessionID, cm.Repo, cm.File
 }
 
 // TakeMenuWorkspace returns the workspace whose pill menu produced the action
@@ -319,11 +400,16 @@ func (m *OS) ContextMenuClick(x, y int) (action string, consumed bool) {
 		return "", true
 	}
 	cm.Selected = idx
-	action = cm.Items[idx].Action
-	m.carryMenuTarget(cm)
-	if IsPaneControlAction(action) {
-		m.menuPaneControl = action
+	item := cm.Items[idx]
+	if item.Back {
+		m.ContextMenu = cm.Parent
+		return "", true
 	}
+	if len(item.Submenu) > 0 {
+		m.openContextSubmenu(cm, item)
+		return "", true
+	}
+	action = m.takeContextItem(cm, item)
 	m.CloseContextMenu()
 	return action, true
 }

@@ -2494,8 +2494,8 @@ func runCommandCatalog() []runCommandEntry {
 		{"FocusMaster", "Focus the master pane", "tuios run-command FocusMaster"},
 
 		// Workspace
-		{"SwitchWorkspace 1-9", "Switch to workspace N", "tuios run-command SwitchWorkspace 2"},
-		{"MoveToWorkspace 1-9", "Move focused window to workspace N", "tuios run-command MoveToWorkspace 3"},
+		{"SwitchWorkspace 1-99", "Switch to workspace N", "tuios run-command SwitchWorkspace 2"},
+		{"MoveToWorkspace 1-99", "Move focused window to workspace N", "tuios run-command MoveToWorkspace 3"},
 
 		// Animations
 		{"EnableAnimations", "Enable UI animations", "tuios run-command EnableAnimations"},
@@ -2686,7 +2686,11 @@ func getRunCommandArgCompletions(command string, argIndex int, toComplete string
 		}
 	case "SwitchWorkspace", "MoveToWorkspace", "MoveAndFollowWorkspace":
 		if argIndex == 1 {
-			return []string{"1", "2", "3", "4", "5", "6", "7", "8", "9"}
+			completions := make([]string, 0, config.MaxWorkspaces)
+			for i := 1; i <= config.MaxWorkspaces; i++ {
+				completions = append(completions, strconv.Itoa(i))
+			}
+			return completions
 		}
 	case "SetDockbarPosition":
 		if argIndex == 1 {

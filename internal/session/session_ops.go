@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/getan/tuios-mini/internal/config"
 	"github.com/getan/tuios-mini/internal/worktree"
 	"github.com/google/uuid"
 )
@@ -17,7 +18,7 @@ import (
 // operations accept when the session state does not say how many it has. State
 // written by a client that reports its workspace count uses that instead, so the
 // bound is the session's own rather than a number this package guesses.
-const defaultWorkspaces = 9
+const defaultWorkspaces = config.MaxWorkspaces
 
 // workspaceBound returns how many workspaces this state has, for the range check
 // on the operations that take a workspace index.

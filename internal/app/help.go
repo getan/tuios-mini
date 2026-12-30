@@ -394,6 +394,7 @@ func generateMouseBindings() []HelpBinding {
 		// carries more than it can hold, and losing the shift half would read as
 		// if ctrl were the only way in.
 		{Keys: []string{"ctrl/shift + right-click"}, Description: "Pane menu, even if the program uses the mouse", Category: cat},
+		{Keys: []string{"right-click pane"}, Description: "Pane menu; Move to lists the workspace tabs by name", Category: cat},
 		{Keys: []string{"ctrl+click a link"}, Description: "Open the link. See appearance.link_click", Category: cat},
 		{Keys: []string{"hover a link"}, Description: "Show where the link goes", Category: cat},
 		{Keys: []string{"wheel"}, Description: "Scroll the scrollback, or the program", Category: cat},

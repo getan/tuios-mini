@@ -249,6 +249,53 @@ func (m *OS) item(icon, label, action string, dim bool) ContextMenuItem {
 	}
 }
 
+// submenuMarker is the trailing hint on a row that opens a second-level menu.
+// It is not a keybinding hint, so it is not read from the registry.
+func (m *OS) submenuMarker() string {
+	if m.Settings.UseASCIIOnly {
+		return ">"
+	}
+	return "›"
+}
+
+// hasMoveToWorkspaceTarget reports whether any visible tab other than the
+// window's own workspace can receive the pane.
+func (m *OS) hasMoveToWorkspaceTarget(win *terminal.Window) bool {
+	if win == nil {
+		return false
+	}
+	for _, ws := range m.occupiedWorkspaces() {
+		if ws != win.Workspace {
+			return true
+		}
+	}
+	return false
+}
+
+// moveToWorkspaceMenuItems builds the pane menu's workspace list. It uses the
+// same visible tabs and tab labels as the dock, with the pane's own workspace
+// dimmed because moving there is a no-op. Back returns to the pane menu.
+func (m *OS) moveToWorkspaceMenuItems(win *terminal.Window) []ContextMenuItem {
+	tabs := m.dockTabs()
+	workspaces := m.occupiedWorkspaces()
+	items := make([]ContextMenuItem, 0, len(workspaces)+2)
+	for _, ws := range workspaces {
+		label := m.workspaceTabText(&tabs, ws)
+		if label == "" {
+			label = m.WorkspaceLabel(ws)
+		}
+		items = append(items, ContextMenuItem{
+			Label:     label,
+			Action:    "move_to_workspace",
+			Workspace: ws,
+			Dim:       win != nil && ws == win.Workspace,
+		})
+	}
+	back := m.item(glyphUp, "Back", "", false)
+	back.Back = true
+	return append(items, separator(), back)
+}
+
 // separator is a divider row.
 func separator() ContextMenuItem { return ContextMenuItem{Sep: true} }
 
@@ -281,6 +328,11 @@ func (m *OS) paneMenu(windowIndex int) (string, []ContextMenuItem) {
 	// A scratch pane splits and zooms inside its group. It is not minimized:
 	// the scratch key hides the whole group.
 	scratch := isScratch(win)
+	canMove := !scratch && m.hasMoveToWorkspaceTarget(win)
+	moveItem := m.item(glyphSwitch, "Move to", "", !canMove)
+	moveItem.Hint = m.submenuMarker()
+	moveItem.Submenu = m.moveToWorkspaceMenuItems(win)
+	moveItem.SubmenuTitle = "Move to workspace"
 
 	closeItem := m.item(glyphClose, "Close pane", "close_window", false)
 	closeItem.Warn = true
@@ -299,6 +351,7 @@ func (m *OS) paneMenu(windowIndex int) (string, []ContextMenuItem) {
 		m.item(glyphPalette, "Accent color", "set_accent", !m.SidebarActive()),
 		m.item(glyphZoom, "Zoom", "toggle_zoom", false),
 		m.item(glyphCopy, "Screenshot this window", "screenshot_window", false),
+		moveItem,
 		m.item(glyphMinimize, "Minimize", "minimize_window", scratch),
 		closeItem,
 	}

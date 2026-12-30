@@ -462,6 +462,7 @@ var actionsWithNoDefaultBinding = map[string]string{
 	"set_accent":            "context menu row",
 	"set_session_accent":    "context menu row",
 	"workspace_pill_switch": "context menu row",
+	"move_to_workspace":     "context menu row",
 	"settings_sidebar":      "rail mouse row",
 	"rename_workspace":      "user binding",
 	"git_show":              "Git row context menu",

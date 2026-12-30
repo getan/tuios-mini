@@ -1,5 +1,10 @@
 package config
 
+// MaxWorkspaces is the highest workspace number a session may use. Keyboard
+// digit shortcuts still address 1-9; the dock, workspace switcher, commands
+// and the pane's Move to menu address the rest by name or number.
+const MaxWorkspaces = 99
+
 // WorkspacesConfig is the [workspaces] section. The daemon reads
 // return_when_empty: it owns the window set, so it is the side that sees a
 // workspace lose its last pane. The client reads new_window_when_empty: it

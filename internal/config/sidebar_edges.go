@@ -13,7 +13,7 @@ type SidebarEdgeConfig struct {
 	Width            int                  `toml:"width,omitempty"`
 	Sections         string               `toml:"sections,omitempty"`
 	Session          string               `toml:"session,omitempty"`           // Existing local daemon session to show in this rail.
-	SessionWorkspace int                  `toml:"session_workspace,omitempty"` // 0 follows every workspace; 1-9 pins visibility.
+	SessionWorkspace int                  `toml:"session_workspace,omitempty"` // 0 follows every workspace; 1-99 pins visibility.
 	Custom           *SidebarCustomConfig `toml:"custom,omitempty"`
 	// The subagent keys of [appearance.sidebar], set again for this edge's
 	// rail. An unset key takes the value [appearance.sidebar] gives it. See
@@ -112,8 +112,8 @@ func validateSidebarEdges(sidebar SidebarConfig, result *ValidationResult) {
 		if edge.cfg.Width < 0 {
 			warn("width", "a negative width is not usable; the default width is used")
 		}
-		if edge.cfg.SessionWorkspace < 0 || edge.cfg.SessionWorkspace > 9 {
-			warn("session_workspace", "must be 0 (all workspaces) or 1-9")
+		if edge.cfg.SessionWorkspace < 0 || edge.cfg.SessionWorkspace > MaxWorkspaces {
+			warn("session_workspace", fmt.Sprintf("must be 0 (all workspaces) or 1-%d", MaxWorkspaces))
 		}
 		if edge.cfg.Session != "" && !edge.resolved.Enabled {
 			warn("session", "the assigned session is not shown while this edge is disabled")

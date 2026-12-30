@@ -113,7 +113,7 @@ Each picture is a capture that tuios made of itself. Click one to read its docs 
 
 ### Core
 - **Multiple Terminal Panes**: Create, resize, drag, and organize terminal sessions
-- **9 Workspaces**: Independent workspace isolation with instant switching
+- **Up to 99 Workspaces**: Independent workspace isolation with instant switching
 - **Modal Interface**: Vim-inspired Window Management and Terminal modes
 - **Command Palette**: Fuzzy-searchable action launcher (<kbd>Ctrl</kbd>+<kbd>P</kbd>)
 - **Launcher**: Fuzzy search everything on `$PATH` plus your installed desktop apps (<kbd>Alt</kbd>+<kbd>Space</kbd>), ranked by what you actually run. <kbd>Enter</kbd> starts it; <kbd>Tab</kbd> opens a shell with the command typed but not entered, so you can add arguments. App icons are drawn where the terminal supports kitty graphics.

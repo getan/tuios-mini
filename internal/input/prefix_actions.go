@@ -278,6 +278,19 @@ func handleWorkspacePillSwitch(_ tea.KeyPressMsg, o *app.OS) (*app.OS, tea.Cmd) 
 	return o, nil
 }
 
+// handleMoveToWorkspace moves the focused pane to the workspace chosen from the
+// pane menu's Move to submenu and follows it, as the numbered move action does.
+func handleMoveToWorkspace(_ tea.KeyPressMsg, o *app.OS) (*app.OS, tea.Cmd) {
+	ws := o.TakeMenuWorkspace()
+	if ws <= 0 || o.FocusedWindow < 0 || o.FocusedWindow >= len(o.Windows) {
+		return o, nil
+	}
+	if o.Windows[o.FocusedWindow].Workspace != ws {
+		o.MoveWindowToWorkspaceAndFollow(o.FocusedWindow, ws)
+	}
+	return o, nil
+}
+
 func handlePrefixKeybinds(_ tea.KeyPressMsg, o *app.OS) (*app.OS, tea.Cmd) {
 	o.OpenKeybindManager()
 	return o, nil

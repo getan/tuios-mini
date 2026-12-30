@@ -56,8 +56,7 @@ func handleContextMenuKey(msg tea.KeyPressMsg, o *app.OS) (*app.OS, tea.Cmd) {
 	case "tab":
 		o.ContextMenuMove(1)
 	case "enter", "space":
-		action := o.ContextMenuSelectedAction()
-		o.CloseContextMenu()
+		action := o.ContextMenuActivateSelected()
 		return runContextMenuAction(action, o)
 	}
 	return o, nil

@@ -184,7 +184,8 @@ func (d *Daemon) executeDaemonCommandEnv(sess *Session, commandType string, args
 	}
 }
 
-// parseWorkspaceArg extracts a 1-9 workspace number from a command's args.
+// parseWorkspaceArg extracts a positive workspace number from a command's args;
+// the session's own workspace bound validates the range.
 func parseWorkspaceArg(args []string) (int, error) {
 	if len(args) < 1 {
 		return 0, fmt.Errorf("workspace number required")

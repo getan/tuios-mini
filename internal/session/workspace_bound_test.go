@@ -1,12 +1,16 @@
 package session
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/getan/tuios-mini/internal/config"
+)
 
 // TestWorkspaceBoundFollowsTheSession pins that the workspace range check is the
 // session's own, not a constant this package guessed. It used to be a hardcoded
-// 9 duplicated here to avoid a config import, which meant a client configured
-// for more workspaces could reach one the daemon then refused to switch to, and
-// one configured for fewer got no error for a workspace it does not have.
+// duplicate of the old default, which meant a client configured for more
+// workspaces could reach one the daemon then refused to switch to, and one
+// configured for fewer got no error for a workspace it does not have.
 func TestWorkspaceBoundFollowsTheSession(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
@@ -14,9 +18,9 @@ func TestWorkspaceBoundFollowsTheSession(t *testing.T) {
 		ws      int
 		wantErr bool
 	}{
-		{"unstated falls back to the default", 0, 9, false},
-		{"unstated rejects past the default", 0, 10, true},
-		{"a larger session accepts past the default", 12, 12, false},
+		{"unstated falls back to the default", 0, config.MaxWorkspaces, false},
+		{"unstated rejects past the default", 0, config.MaxWorkspaces + 1, true},
+		{"a larger session accepts past the default", config.MaxWorkspaces + 20, config.MaxWorkspaces + 20, false},
 		{"a smaller session rejects inside the default", 3, 4, true},
 		{"zero is out of range whatever the count", 12, 0, true},
 	} {

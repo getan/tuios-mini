@@ -136,6 +136,7 @@ func (d *ActionDispatcher) registerHandlers() {
 	}
 	d.Register("next_workspace", handleNextWorkspace)
 	d.Register("prev_workspace", handlePrevWorkspace)
+	d.Register("move_to_workspace", handleMoveToWorkspace)
 
 	// Layout actions
 	d.Register("snap_left", handleSnapLeft)
