@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/getan/tuios-mini/internal/config"
 )
 
 // The workspace order is the one arrangement every client attached to a session
@@ -43,7 +45,8 @@ func TestAnOrderIsSanitisedRatherThanTrusted(t *testing.T) {
 	d, _ := startTestDaemon(t)
 	sess := makeSessionWithWindow(t, d, "work")
 
-	if err := sess.SetDaemonWorkspaceOrder([]int{3, 0, 1, 99, 3, 2, -4}); err != nil {
+	outOfRange := config.MaxWorkspaces + 1
+	if err := sess.SetDaemonWorkspaceOrder([]int{3, 0, 1, outOfRange, 3, 2, -4}); err != nil {
 		t.Fatalf("SetDaemonWorkspaceOrder: %v", err)
 	}
 	if got := sess.GetState().WorkspaceOrder; !slices.Equal(got, []int{3, 1, 2}) {
@@ -52,7 +55,7 @@ func TestAnOrderIsSanitisedRatherThanTrusted(t *testing.T) {
 
 	// A list where nothing at all is in range is a caller error rather than a
 	// request to clear the arrangement, and says so.
-	if err := sess.SetDaemonWorkspaceOrder([]int{0, 99}); err == nil {
+	if err := sess.SetDaemonWorkspaceOrder([]int{0, outOfRange}); err == nil {
 		t.Error("an order with no workspace in range was accepted")
 	}
 }
