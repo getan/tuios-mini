@@ -178,7 +178,8 @@ func (c *TUIClient) sendPasteLocked(ptyID string, data []byte, retried bool) err
 		delete(c.inputHolds, ptyID)
 		return err
 	}
-	time.AfterFunc(pasteHoldTimeout, func() { c.pasteHoldExpired(id, ping, rec) })
+	holdTimeout := pasteHoldTimeout
+	time.AfterFunc(holdTimeout, func() { c.pasteHoldExpired(id, ping, rec, holdTimeout) })
 	return nil
 }
 
@@ -190,7 +191,7 @@ var pasteHoldTimeout = 30 * time.Second
 
 // pasteHoldExpired gives up on a paste whose pong did not come within
 // pasteHoldTimeout, and sends the input held behind it.
-func (c *TUIClient) pasteHoldExpired(id, ping uint64, rec *pasteRecord) {
+func (c *TUIClient) pasteHoldExpired(id, ping uint64, rec *pasteRecord, holdTimeout time.Duration) {
 	c.pastesMu.Lock()
 	_, waiting := c.pasteBarriers[ping]
 	delete(c.pastes, id)
@@ -199,7 +200,7 @@ func (c *TUIClient) pasteHoldExpired(id, ping uint64, rec *pasteRecord) {
 	if !waiting {
 		return
 	}
-	log.Printf("The daemon did not answer a paste of %d bytes within %v. The input held behind it is sent now.", len(rec.data), pasteHoldTimeout)
+	log.Printf("The daemon did not answer a paste of %d bytes within %v. The input held behind it is sent now.", len(rec.data), holdTimeout)
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.releaseHoldLocked(rec.ptyID)
