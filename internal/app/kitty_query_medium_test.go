@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // newQueryTestPassthrough builds a passthrough whose host either can or cannot

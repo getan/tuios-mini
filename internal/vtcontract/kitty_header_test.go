@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // Failure inventory: control keys, error replies, echo classification and

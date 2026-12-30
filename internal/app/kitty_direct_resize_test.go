@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // A guest that streams frames over the direct medium (t=d, the payload inline

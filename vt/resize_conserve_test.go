@@ -29,7 +29,7 @@ import (
 
 	uv "github.com/charmbracelet/ultraviolet"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // conserveRingCap is large enough that no case here fills the ring.

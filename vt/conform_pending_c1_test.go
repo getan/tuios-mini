@@ -17,7 +17,7 @@ package vt_test
 import (
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 func TestSnapshotState_PendingInputC1(t *testing.T) {

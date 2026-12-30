@@ -14,7 +14,7 @@ import (
 	"github.com/getan/tuios-mini/internal/overlay"
 	"github.com/getan/tuios-mini/internal/terminal"
 	"github.com/getan/tuios-mini/internal/theme"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // The picture-in-picture view: a small live copy of one pane, drawn in a

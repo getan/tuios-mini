@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // countingWriter stands in for the ssh session output. It accepts every write

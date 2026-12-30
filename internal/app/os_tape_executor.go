@@ -18,7 +18,7 @@ import (
 	"github.com/getan/tuios-mini/internal/tape"
 	"github.com/getan/tuios-mini/internal/terminal"
 	"github.com/getan/tuios-mini/internal/theme"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // scriptDoneLinger is how long the "DONE" completion indicator stays on screen

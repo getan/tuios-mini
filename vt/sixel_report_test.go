@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 func readReply(t *testing.T, term vt.Terminal) string {

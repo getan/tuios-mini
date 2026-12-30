@@ -9,7 +9,7 @@ import (
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/getan/tuios-mini/internal/lazyre"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // CommandBlock represents a single command and its output extracted from scrollback.

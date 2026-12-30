@@ -7,7 +7,7 @@ import (
 	"time"
 
 	uv "github.com/charmbracelet/ultraviolet"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // A shell's commands, followed through its OSC 133 marks.

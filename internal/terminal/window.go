@@ -22,7 +22,7 @@ import (
 	"github.com/getan/tuios-mini/internal/debuglog"
 	"github.com/getan/tuios-mini/internal/ptyspawn"
 	"github.com/getan/tuios-mini/internal/sessiontree"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // ioMu guards the emulator cell buffer: the PTY reader and the daemon output

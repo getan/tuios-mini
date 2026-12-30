@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // replyChecked runs input into a fresh emulator and returns what it wrote back

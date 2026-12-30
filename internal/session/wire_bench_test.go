@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"tuios.dev/vt"
-	"tuios.dev/vt/snapshot"
+	"github.com/getan/tuios-mini/vt"
+	"github.com/getan/tuios-mini/vt/snapshot"
 )
 
 // What a client actually costs the wire.

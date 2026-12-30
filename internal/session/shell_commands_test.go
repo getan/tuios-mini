@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // TestShellTrackFollowsMarks walks the state machine through the marks the

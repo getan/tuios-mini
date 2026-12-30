@@ -14,8 +14,8 @@ import (
 	"github.com/getan/tuios-mini/internal/config"
 	"github.com/getan/tuios-mini/internal/terminal"
 	"github.com/getan/tuios-mini/internal/theme"
+	"github.com/getan/tuios-mini/vt"
 	"tuios.dev/shot"
-	"tuios.dev/vt"
 )
 
 // Capture mode and the post-capture preview.

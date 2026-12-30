@@ -23,7 +23,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // uaxCase is one line of GraphemeBreakTest.txt: the input string and the

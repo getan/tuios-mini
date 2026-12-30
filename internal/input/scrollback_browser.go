@@ -9,7 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/getan/tuios-mini/internal/app"
 	"github.com/getan/tuios-mini/internal/scrollback"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // Bounds on the vim-style count prefix in the scrollback browser. maxVimCount

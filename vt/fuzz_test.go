@@ -9,7 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // fuzzSeeds are byte streams drawn from sequences a real guest program emits,

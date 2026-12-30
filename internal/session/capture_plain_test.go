@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/charmbracelet/x/ansi"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // captureLineByLine is the plain capture the long way: every scrollback line

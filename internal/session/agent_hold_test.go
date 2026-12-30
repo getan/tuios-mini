@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // TestAgentHoldCollapsesAFlap is the anti-flicker guarantee: a source that says

@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/getan/tuios-mini/internal/release"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // `tuios update`: replace a binary installed from a release archive with the

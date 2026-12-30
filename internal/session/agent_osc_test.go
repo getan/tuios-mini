@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // agentPaneWithWindow is bareSessionWithWindow with a harness named on the

@@ -20,7 +20,7 @@ var forbidden = []string{
 	"github.com/getan/tuios-mini/internal/fuzz",
 	"github.com/getan/tuios-mini/internal/fuzz/vis",
 	"github.com/getan/tuios-mini/internal/fuzz/apptarget",
-	"tuios.dev/vt/vtgen",
+	"github.com/getan/tuios-mini/vt/vtgen",
 }
 
 func TestShippedBinaryDoesNotLinkTheFuzzer(t *testing.T) {

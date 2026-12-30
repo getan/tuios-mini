@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // The browser can place frames asynchronously, outside the compositor's

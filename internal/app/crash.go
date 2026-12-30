@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/getan/tuios-mini/internal/release"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // What tuios does when it reaches a state it should not have reached.

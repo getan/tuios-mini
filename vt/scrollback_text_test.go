@@ -10,7 +10,7 @@ import (
 
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
-	"tuios.dev/vt/vtgen"
+	"github.com/getan/tuios-mini/vt/vtgen"
 )
 
 // scrollbackByCells is the scrollback text the slow way: every line decoded

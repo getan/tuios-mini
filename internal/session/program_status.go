@@ -10,8 +10,8 @@ import (
 
 	"github.com/getan/tuios-mini/internal/harness"
 	"github.com/getan/tuios-mini/internal/invisible"
+	"github.com/getan/tuios-mini/vt"
 	"tuios.dev/progstatus"
-	"tuios.dev/vt"
 )
 
 // The Program Status Protocol (OSC 7501) in the daemon.

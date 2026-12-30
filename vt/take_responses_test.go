@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // TestTakeResponsesDrainsWithoutBlocking pins the contract a host that drains

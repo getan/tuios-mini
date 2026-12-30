@@ -3,7 +3,7 @@ package vt_test
 import (
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // TestMargins_OutOfRangeDoesNotPanic covers a crash that took the daemon down,

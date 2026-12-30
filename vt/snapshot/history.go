@@ -3,7 +3,7 @@ package snapshot
 import (
 	uv "github.com/charmbracelet/ultraviolet"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // History is a pane's history as read from its emulator for saving, before

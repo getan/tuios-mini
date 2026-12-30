@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // The kitty spec gives a shared memory object (t=s) and a temporary file (t=t)

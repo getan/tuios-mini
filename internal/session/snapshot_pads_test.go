@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"tuios.dev/vt"
-	"tuios.dev/vt/snapshot"
+	"github.com/getan/tuios-mini/vt"
+	"github.com/getan/tuios-mini/vt/snapshot"
 )
 
 // padLine wraps at 9 columns before the wide rune, leaving column 9 as

@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/getan/tuios-mini/internal/harness"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // agentStateForProgress maps an OSC 9;4 progress report onto an agent state.

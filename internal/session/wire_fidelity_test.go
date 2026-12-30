@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	uv "github.com/charmbracelet/ultraviolet"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // The wire's fidelity, asked about directly.

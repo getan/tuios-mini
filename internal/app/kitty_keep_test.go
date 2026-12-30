@@ -10,7 +10,7 @@ import (
 	"math"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // TestKeptImageDecodeBounds is a security boundary: every size in a kitty

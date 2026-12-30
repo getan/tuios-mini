@@ -3,7 +3,7 @@ package terminal
 import (
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // FuzzGraphicsOnlyChangesNoCell holds graphicsOnly to its promise: a write it

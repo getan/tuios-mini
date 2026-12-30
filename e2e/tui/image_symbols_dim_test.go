@@ -11,8 +11,8 @@ import (
 	"testing"
 
 	"github.com/Gaurav-Gosain/tuitest"
+	"github.com/getan/tuios-mini/vt"
 	"tuios.dev/shot"
-	"tuios.dev/vt"
 )
 
 // TestImageSymbolsDimEvenly draws a white disc as glyphs in a pane with a

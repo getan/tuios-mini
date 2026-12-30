@@ -4,7 +4,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/getan/tuios-mini/internal/app"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // forwardKeyReleaseToFocused passes a key release on to the focused pane when

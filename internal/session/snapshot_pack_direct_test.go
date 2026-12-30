@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // TestDirectPackMatchesPack holds GetTerminalStatePacked, which packs the cells

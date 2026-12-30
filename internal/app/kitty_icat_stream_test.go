@@ -9,7 +9,7 @@ import (
 	"regexp"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // icatHarness is a pane emulator wired to a passthrough whose host reads

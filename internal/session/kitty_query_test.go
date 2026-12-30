@@ -3,7 +3,7 @@ package session
 import (
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // TestKittyQueryResponse pins the daemon's answer to each of the probes kitten

@@ -12,8 +12,8 @@ import (
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/ansi/kitty"
+	"github.com/getan/tuios-mini/vt"
 	"tuios.dev/shot"
-	"tuios.dev/vt"
 )
 
 // The pictures in a screenshot.

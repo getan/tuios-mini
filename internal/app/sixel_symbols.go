@@ -14,8 +14,8 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/getan/tuios-mini/internal/overlay"
 	"github.com/getan/tuios-mini/internal/theme"
+	"github.com/getan/tuios-mini/vt"
 	"tuios.dev/shot/mosaic"
-	"tuios.dev/vt"
 )
 
 // Images on a host that draws no graphics.

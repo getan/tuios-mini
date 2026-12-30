@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/Gaurav-Gosain/tuitest"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // These tests put tuios in front of a stand-in sixel terminal and check what

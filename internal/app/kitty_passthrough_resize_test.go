@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // placementHarness wires a real VT emulator to a native kitty passthrough for a

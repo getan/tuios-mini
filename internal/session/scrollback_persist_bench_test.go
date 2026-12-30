@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // benchPane is a 200x50 pane holding a full history of text.

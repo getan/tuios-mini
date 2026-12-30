@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/getan/tuios-mini/internal/debuglog"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 func kittyPassthroughLog(format string, args ...any) {

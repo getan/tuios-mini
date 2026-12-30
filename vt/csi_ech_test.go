@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // TestEmulator_HugeCountsReturnPromptly checks that a hostile repeat count

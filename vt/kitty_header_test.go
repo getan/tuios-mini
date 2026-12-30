@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // FuzzKittyHeader holds ParseKittyHeader to ParseKittyCommand on everything

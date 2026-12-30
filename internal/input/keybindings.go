@@ -14,7 +14,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/getan/tuios-mini/internal/app"
 	"github.com/getan/tuios-mini/internal/config"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // runtimeIsDarwin reports whether the process is running on macOS.

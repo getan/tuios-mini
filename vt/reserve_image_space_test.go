@@ -3,7 +3,7 @@ package vt_test
 import (
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // Space reserved under an image must come out blank, whatever colour the guest

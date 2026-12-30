@@ -8,7 +8,7 @@ import (
 	"github.com/getan/tuios-mini/internal/config"
 	"github.com/getan/tuios-mini/internal/overlay"
 	"github.com/getan/tuios-mini/internal/theme"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // The scrim is the screen behind a modal overlay turned down, so the panel

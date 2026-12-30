@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // A kitty graphics command can name a file instead of carrying the image:

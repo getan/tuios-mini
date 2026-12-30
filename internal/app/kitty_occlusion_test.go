@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // TestLargestClearRectTakesEveryBlocker checks the result is clear of all of

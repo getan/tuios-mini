@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // reply runs input into a fresh emulator and returns whatever the emulator

@@ -4,7 +4,7 @@ import (
 	"image/color"
 
 	"github.com/getan/tuios-mini/internal/theme"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // applyTheme sets the active theme's colors on an emulator, or clears them to

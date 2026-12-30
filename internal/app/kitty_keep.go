@@ -11,7 +11,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // Keeping a kitty image for a screenshot.

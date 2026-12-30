@@ -2,8 +2,8 @@ package session
 
 import (
 	uv "github.com/charmbracelet/ultraviolet"
-	"tuios.dev/vt"
-	"tuios.dev/vt/snapshot"
+	"github.com/getan/tuios-mini/vt"
+	"github.com/getan/tuios-mini/vt/snapshot"
 )
 
 // The snapshot of a pane's terminal lives in vt/snapshot. These

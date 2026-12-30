@@ -18,8 +18,8 @@ import (
 	"strings"
 	"testing"
 
-	"tuios.dev/vt"
-	"tuios.dev/vt/vtgen"
+	"github.com/getan/tuios-mini/vt"
+	"github.com/getan/tuios-mini/vt/vtgen"
 )
 
 // replay runs a script into a fresh emulator and returns the first invariant it

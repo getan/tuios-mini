@@ -9,8 +9,8 @@ import (
 
 	"github.com/getan/tuios-mini/internal/debuglog"
 	"github.com/getan/tuios-mini/internal/terminal"
+	"github.com/getan/tuios-mini/vt"
 	"tuios.dev/shot/mosaic"
-	"tuios.dev/vt"
 )
 
 func sixelPassthroughLog(format string, args ...any) {

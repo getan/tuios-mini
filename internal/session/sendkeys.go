@@ -9,7 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/charmbracelet/x/ansi"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // This file turns a send-keys argument into keys. One parser serves both

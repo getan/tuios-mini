@@ -1,4 +1,4 @@
-module tuios.dev/vt
+module github.com/getan/tuios-mini/vt
 
 go 1.26.0
 

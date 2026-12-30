@@ -12,7 +12,7 @@ import (
 	"github.com/getan/tuios-mini/internal/pool"
 	"github.com/getan/tuios-mini/internal/terminal"
 	"github.com/getan/tuios-mini/internal/theme"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // The marks a pane paints over its own output: the selection, the search

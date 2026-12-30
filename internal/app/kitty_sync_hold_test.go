@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // syncPane is one pane in a syncHoldHarness: an emulator of the build's

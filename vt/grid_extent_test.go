@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"tuios.dev/vt/vtgen"
+	"github.com/getan/tuios-mini/vt/vtgen"
 )
 
 // extentHolds reports the first cell that breaks the grid's extent invariant:

@@ -14,7 +14,7 @@ import (
 
 	uv "github.com/charmbracelet/ultraviolet"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 func TestConform_Reflow(t *testing.T) {

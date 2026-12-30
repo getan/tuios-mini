@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"time"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // A guest that animates an image replaces it every frame, and says so with

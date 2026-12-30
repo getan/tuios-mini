@@ -11,7 +11,7 @@ import (
 	"github.com/getan/tuios-mini/internal/config"
 	"github.com/getan/tuios-mini/internal/fuzz"
 	"github.com/getan/tuios-mini/internal/terminal"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // The oracle. A fuzzer is worth exactly as much as this file: without it the

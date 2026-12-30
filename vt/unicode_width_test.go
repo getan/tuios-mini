@@ -22,7 +22,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // eawRange is one line of EastAsianWidth.txt.

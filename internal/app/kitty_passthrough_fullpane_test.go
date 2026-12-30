@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // feedTBFrame runs a captured/synthesised kitty graphics stream through the real

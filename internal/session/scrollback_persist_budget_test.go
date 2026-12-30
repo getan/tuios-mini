@@ -4,7 +4,7 @@ import (
 	"runtime"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // TestHistoryCaptureBudget holds the part of a history save that holds the

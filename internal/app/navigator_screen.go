@@ -9,7 +9,7 @@ import (
 
 	"github.com/getan/tuios-mini/internal/invisible"
 	"github.com/getan/tuios-mini/internal/theme"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // The navigator's preview shows a pane's screen in its own colours.

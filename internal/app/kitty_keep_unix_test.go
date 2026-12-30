@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // TestKeptFileIsCheckedAgain is a security boundary. A t=f image is kept as a

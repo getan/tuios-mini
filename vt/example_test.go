@@ -3,7 +3,7 @@ package vt_test
 import (
 	"fmt"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // A program's output goes in, and the screen comes out.

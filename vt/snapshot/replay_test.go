@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // Replay is the one encoder for the SNAP frames of stream-pane and of

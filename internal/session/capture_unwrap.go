@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/x/ansi"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // Unwrapped and trimmed captures.

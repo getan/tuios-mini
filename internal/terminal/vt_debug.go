@@ -2,7 +2,7 @@ package terminal
 
 import (
 	"github.com/getan/tuios-mini/internal/debuglog"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // The emulator writes its process-wide diagnostics (XTWINOPS requests) to the

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // The existing emulator benchmarks all run at 80x24 and none report

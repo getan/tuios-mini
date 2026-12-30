@@ -130,21 +130,23 @@ jobs:
           key: fuzz-corpus-${{ matrix.corpus || matrix.pkg }}-${{ github.run_id }}
           restore-keys: fuzz-corpus-${{ matrix.corpus || matrix.pkg }}-
 
-      # go test keeps a corpus under the package's import path, which was
-      # github.com/Gaurav-Gosain/tuios/internal/vt until the emulator became
-      # tuios.dev/vt. A corpus restored under the old path is moved to the new
-      # one. Once no cache entry holds the old path, this does nothing.
+      # go test keeps a corpus under the package's import path. The emulator
+      # moved from github.com/Gaurav-Gosain/tuios/internal/vt through
+      # tuios.dev/vt to github.com/getan/tuios-mini/vt; carry caches from the
+      # old paths to the current one. Once no cache entry holds an old path,
+      # this does nothing.
       - name: Carry the emulator's corpus across its rename
         if: matrix.pkg == 'vt'
         env:
           FUZZDIR: ${{ steps.gocache.outputs.dir }}
         run: |
-          old="$FUZZDIR/github.com/Gaurav-Gosain/tuios/internal/vt"
-          if [ -d "$old" ]; then
-            mkdir -p "$FUZZDIR/tuios.dev/vt"
-            cp -rn "$old/." "$FUZZDIR/tuios.dev/vt/"
-            rm -rf "$old"
-          fi
+          for old in "$FUZZDIR/github.com/Gaurav-Gosain/tuios/internal/vt" "$FUZZDIR/tuios.dev/vt"; do
+            if [ -d "$old" ]; then
+              mkdir -p "$FUZZDIR/github.com/getan/tuios-mini/vt"
+              cp -rn "$old/." "$FUZZDIR/github.com/getan/tuios-mini/vt/"
+              rm -rf "$old"
+            fi
+          done
 
       - name: Fuzz
         env:
@@ -220,12 +222,13 @@ jobs:
         env:
           FUZZDIR: ${{ steps.gocache.outputs.dir }}
         run: |
-          old="$FUZZDIR/github.com/Gaurav-Gosain/tuios/internal/vt"
-          if [ -d "$old" ]; then
-            mkdir -p "$FUZZDIR/tuios.dev/vt"
-            cp -rn "$old/." "$FUZZDIR/tuios.dev/vt/"
-            rm -rf "$old"
-          fi
+          for old in "$FUZZDIR/github.com/Gaurav-Gosain/tuios/internal/vt" "$FUZZDIR/tuios.dev/vt"; do
+            if [ -d "$old" ]; then
+              mkdir -p "$FUZZDIR/github.com/getan/tuios-mini/vt"
+              cp -rn "$old/." "$FUZZDIR/github.com/getan/tuios-mini/vt/"
+              rm -rf "$old"
+            fi
+          done
 
       - name: Fuzz
         run: |

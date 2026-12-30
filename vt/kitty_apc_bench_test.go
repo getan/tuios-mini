@@ -7,7 +7,7 @@ import (
 	"runtime"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // kittyFrame is one frame of a 513x720 RGBA kitty graphics stream: 1.5 MB of

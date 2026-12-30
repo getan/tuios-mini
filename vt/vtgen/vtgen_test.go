@@ -6,7 +6,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"tuios.dev/vt/vtgen"
+	"github.com/getan/tuios-mini/vt/vtgen"
 )
 
 // brokenTerm stands in for the emulator as it was before the scroll region was

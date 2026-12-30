@@ -8,7 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/getan/tuios-mini/internal/terminal"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // Search-related functions for copy mode (/, ?, n, N, etc.)

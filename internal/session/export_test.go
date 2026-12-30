@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/getan/tuios-mini/internal/harness"
-	"tuios.dev/vt"
-	"tuios.dev/vt/snapshot"
+	"github.com/getan/tuios-mini/vt"
+	"github.com/getan/tuios-mini/vt/snapshot"
 )
 
 // Seams the tests reach for. Production code calls the functions these wrap.

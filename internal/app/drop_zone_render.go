@@ -10,7 +10,7 @@ import (
 	"github.com/getan/tuios-mini/internal/config"
 	"github.com/getan/tuios-mini/internal/overlay"
 	"github.com/getan/tuios-mini/internal/theme"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // applyDropZone shows where the held pane would land if the button came up

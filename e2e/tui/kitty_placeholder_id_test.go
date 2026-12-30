@@ -13,7 +13,7 @@ import (
 	"github.com/Gaurav-Gosain/tuitest"
 	"github.com/charmbracelet/x/ansi/kitty"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // Kitty Unicode placeholders, checked on the stream tuios writes to the host.

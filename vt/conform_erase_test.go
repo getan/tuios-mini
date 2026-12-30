@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/charmbracelet/x/ansi"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 func TestConform_ScreenAlignmentPattern(t *testing.T) {

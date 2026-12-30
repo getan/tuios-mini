@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // The state a snapshot has to carry for a pane to come back exactly, beyond

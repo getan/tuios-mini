@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"runtime/debug"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // versionReport is the body of `tuios --version`. It names the emulator

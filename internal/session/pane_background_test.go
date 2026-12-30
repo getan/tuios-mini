@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"github.com/getan/tuios-mini/internal/capture"
+	"github.com/getan/tuios-mini/vt"
 	"tuios.dev/shot"
-	"tuios.dev/vt"
 )
 
 // The daemon's screenshot verb draws a pane on the ground the session's

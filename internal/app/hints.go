@@ -17,7 +17,7 @@ import (
 	"github.com/getan/tuios-mini/internal/config"
 	"github.com/getan/tuios-mini/internal/hints"
 	"github.com/getan/tuios-mini/internal/terminal"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // Hints mode, after tmux-fingers and kitty's hints kitten.

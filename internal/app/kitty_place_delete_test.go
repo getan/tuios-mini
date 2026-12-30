@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 func newTestKittyPassthrough(t *testing.T) *KittyPassthrough {

@@ -12,7 +12,7 @@ import (
 	"github.com/getan/tuios-mini/internal/debuglog"
 	"github.com/getan/tuios-mini/internal/memtrim"
 	"github.com/getan/tuios-mini/internal/pool"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // debugInternal reports whether the diagnostic log is on: TUIOS_DEBUG_INTERNAL

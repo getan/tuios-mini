@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/getan/tuios-mini/internal/debuglog"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // zlibCompress returns the zlib-compressed form of data, or nil on error. Used

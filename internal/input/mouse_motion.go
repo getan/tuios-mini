@@ -7,7 +7,7 @@ import (
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/getan/tuios-mini/internal/app"
 	"github.com/getan/tuios-mini/internal/config"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // guestWantsMotion reports whether a guest's own mouse mode would have had the

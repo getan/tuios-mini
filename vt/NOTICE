@@ -1,4 +1,4 @@
-tuios.dev/vt is MIT licensed. See LICENSE.
+github.com/getan/tuios-mini/vt is MIT licensed. See LICENSE.
 
 It started as a copy of the vt package of github.com/charmbracelet/x, and
 parser.go is a modified copy of the Parser of github.com/charmbracelet/x/ansi.

@@ -12,7 +12,7 @@ import (
 
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/getan/tuios-mini/internal/sortx"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // Finding things in panes, for the GUI's find bar and command palette:

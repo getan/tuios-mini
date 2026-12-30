@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/getan/tuios-mini/internal/terminal"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // searchBenchWindow is a 207x55 pane whose 10000-line scrollback has wrapped

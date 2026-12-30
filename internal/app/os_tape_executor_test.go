@@ -9,7 +9,7 @@ import (
 	"github.com/getan/tuios-mini/internal/session"
 	"github.com/getan/tuios-mini/internal/tape"
 	"github.com/getan/tuios-mini/internal/terminal"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // focusedOS builds a minimal OS with a single focused window whose terminal

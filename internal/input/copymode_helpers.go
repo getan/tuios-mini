@@ -3,7 +3,7 @@ package input
 import (
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/getan/tuios-mini/internal/terminal"
-	vt "tuios.dev/vt"
+	vt "github.com/getan/tuios-mini/vt"
 )
 
 // getAbsoluteY calculates the absolute Y position in the entire scrollback+screen

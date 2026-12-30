@@ -3,7 +3,7 @@ package terminal
 import (
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // TestResizeDoesNotReannounceSeededSize pins N9 at the window level: after the

@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/Gaurav-Gosain/tuitest"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // ghostTarget is the row the fixture settles on, and ghostStale differs from it

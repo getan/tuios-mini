@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // TestIsKittyResponse verifies the tightened echoed-response heuristic. It runs

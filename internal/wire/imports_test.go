@@ -33,7 +33,7 @@ var forbidden = []string{
 	"charm.land/lipgloss",
 	"charm.land/wish",
 	"github.com/charmbracelet/ultraviolet",
-	"tuios.dev/vt",
+	"github.com/getan/tuios-mini/vt",
 	"tuios.dev/swatch",
 	"tuios.dev/progstatus",
 }
@@ -97,7 +97,7 @@ func TestTheGuardWouldCatchAProductDependency(t *testing.T) {
 	// silent: these are the dependencies the wire is kept away from.
 	for _, want := range []string{
 		"github.com/getan/tuios-mini/internal/harness",
-		"tuios.dev/vt",
+		"github.com/getan/tuios-mini/vt",
 	} {
 		if !sessionDeps[want] {
 			t.Fatalf("internal/session no longer imports %s: update the guard's negative control", want)

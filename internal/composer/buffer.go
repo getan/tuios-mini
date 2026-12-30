@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/x/ansi"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // tabWidth is how many cells a tab takes on screen. The text keeps the tab.

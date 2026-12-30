@@ -8,7 +8,7 @@ import (
 	"github.com/getan/tuios-mini/internal/app"
 	"github.com/getan/tuios-mini/internal/config"
 	"github.com/getan/tuios-mini/internal/terminal"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // twoPaneWM keeps the fixture used by layout/Inbox tests. Its old mode value

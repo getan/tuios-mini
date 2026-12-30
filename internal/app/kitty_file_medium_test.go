@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 const kittyMediumWin = "window-medium-0000-0000-000000000000"

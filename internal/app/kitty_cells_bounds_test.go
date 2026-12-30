@@ -3,7 +3,7 @@ package app
 import (
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // TestKittyBoxFromHostileSizes holds the cell box of a placement to sane

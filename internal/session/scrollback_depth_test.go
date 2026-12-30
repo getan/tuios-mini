@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/getan/tuios-mini/internal/config"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // TestScrollbackLinesReachesTheDaemon follows appearance.scrollback_lines from

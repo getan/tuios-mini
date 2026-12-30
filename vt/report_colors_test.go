@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // A program asks the terminal what its background is with OSC 11, and its

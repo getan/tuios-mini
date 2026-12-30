@@ -19,7 +19,7 @@ import (
 	"sync"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 func TestModeMapReadersUnderRestore(t *testing.T) {

@@ -44,8 +44,8 @@ import (
 	"time"
 
 	"github.com/getan/tuios-mini/internal/atomicfile"
-	"tuios.dev/vt"
-	"tuios.dev/vt/snapshot"
+	"github.com/getan/tuios-mini/vt"
+	"github.com/getan/tuios-mini/vt/snapshot"
 )
 
 const (

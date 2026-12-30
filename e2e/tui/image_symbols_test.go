@@ -15,9 +15,9 @@ import (
 	"time"
 
 	"github.com/Gaurav-Gosain/tuitest"
+	"github.com/getan/tuios-mini/vt"
 	"tuios.dev/shot"
 	"tuios.dev/shot/mosaic"
-	"tuios.dev/vt"
 )
 
 // These tests cover a pane's image on a host terminal that draws no graphics,

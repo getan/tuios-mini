@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/getan/tuios-mini/internal/terminal"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // Freeing images nothing shows any more.

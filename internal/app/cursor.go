@@ -4,7 +4,7 @@ import (
 	"image"
 
 	tea "charm.land/bubbletea/v2"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // getRealCursor returns a real terminal cursor for the focused window,

@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // streamFileFrame writes one transmit-and-place frame naming a file, which is

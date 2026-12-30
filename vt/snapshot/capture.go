@@ -3,7 +3,7 @@ package snapshot
 import (
 	uv "github.com/charmbracelet/ultraviolet"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // DefaultScrollback is how many scrollback lines a state request carries

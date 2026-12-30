@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // TestPaneRevisionMovesWithOutputAndResize feeds the emulator through the

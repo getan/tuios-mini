@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // recordingWriter keeps what the host was sent. It takes the same lock as

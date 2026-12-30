@@ -24,8 +24,8 @@ import (
 	"testing"
 
 	uv "github.com/charmbracelet/ultraviolet"
-	"tuios.dev/vt"
-	"tuios.dev/vt/vtgen"
+	"github.com/getan/tuios-mini/vt"
+	"github.com/getan/tuios-mini/vt/vtgen"
 )
 
 const (

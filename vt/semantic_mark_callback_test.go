@@ -3,7 +3,7 @@ package vt_test
 import (
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // TestSemanticMarkCallback holds the SemanticMark callback to what a shell

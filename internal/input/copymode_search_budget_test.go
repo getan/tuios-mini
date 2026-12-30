@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/getan/tuios-mini/internal/terminal"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // TestCopyModeSearchKeyBudget holds one key typed into the copy-mode search

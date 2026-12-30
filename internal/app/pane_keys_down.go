@@ -2,7 +2,7 @@ package app
 
 import (
 	"github.com/charmbracelet/x/ansi"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // NotePaneKeyDown records that the press of the key with this code went to the

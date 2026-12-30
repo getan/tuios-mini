@@ -5,7 +5,7 @@ import (
 
 	xpty "github.com/charmbracelet/x/xpty"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // countingPty records every window-size write a window makes to its PTY. The

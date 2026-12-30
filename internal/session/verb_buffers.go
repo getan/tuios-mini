@@ -13,7 +13,7 @@ import (
 	"unicode"
 
 	"github.com/getan/tuios-mini/internal/pastebuf"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // Paste buffers: list-buffers, show-buffer, set-buffer, delete-buffer and

@@ -18,7 +18,7 @@ import (
 
 	uv "github.com/charmbracelet/ultraviolet"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // rowDisplayWidth is what a reader that walks the row and draws each cell whole

@@ -1,6 +1,6 @@
 package terminal
 
-import "tuios.dev/vt"
+import "github.com/getan/tuios-mini/vt"
 
 // Bracketed paste delimiters, DECSET 2004.
 const (

@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // Fuzzing the kitty graphics passthrough: what several panes' guests send, and

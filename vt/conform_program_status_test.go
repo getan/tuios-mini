@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/getan/tuios-mini/vt"
 	"tuios.dev/progstatus"
-	"tuios.dev/vt"
 )
 
 // programStatusEvents writes each chunk to a fresh terminal of this build's

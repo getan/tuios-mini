@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/getan/tuios-mini/internal/session"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 func TestEndsInsideSequence(t *testing.T) {

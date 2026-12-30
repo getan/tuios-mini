@@ -1,7 +1,7 @@
 package session
 
 import (
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 
 	"context"
 	"fmt"

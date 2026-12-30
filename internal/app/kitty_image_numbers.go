@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // resolveImageNumber finishes, for the host, what the emulator did for a

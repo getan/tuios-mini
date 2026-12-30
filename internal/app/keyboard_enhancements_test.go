@@ -5,7 +5,7 @@ import (
 
 	"github.com/getan/tuios-mini/internal/config"
 	"github.com/getan/tuios-mini/internal/terminal"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // TestAllKeysAreAskedForWhileBindingsReadKeys pins issue #202. Alternate-key

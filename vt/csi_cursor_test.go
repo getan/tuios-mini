@@ -3,7 +3,7 @@ package vt_test
 import (
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // TestEmulator_ScrollRegionNoRowJump verifies that CR, IL, and DL do not move

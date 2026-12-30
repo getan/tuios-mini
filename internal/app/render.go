@@ -15,7 +15,7 @@ import (
 	"github.com/getan/tuios-mini/internal/pool"
 	"github.com/getan/tuios-mini/internal/terminal"
 	"github.com/getan/tuios-mini/internal/theme"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 func (m *OS) GetCanvas(render bool) *frameCanvas {

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // withAnimatingHost installs a host that advertises frame edits, which is what

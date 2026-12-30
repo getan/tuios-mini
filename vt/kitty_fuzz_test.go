@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // Fuzzing the kitty graphics command parser and its payload decoder against

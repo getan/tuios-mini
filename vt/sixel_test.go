@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // A 16x12 sixel: red on the top band, blue on the bottom one, with raster

@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/getan/tuios-mini/internal/terminal"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // sixelTestImage is cols x rows cells of 10x20 pixels, each cell its own

@@ -34,7 +34,7 @@ import (
 	"strings"
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 func newStateEmulator(t *testing.T, cols, rows int) vt.Terminal {

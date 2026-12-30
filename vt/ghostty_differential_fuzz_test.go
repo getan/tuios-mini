@@ -26,7 +26,7 @@ import (
 	"testing"
 
 	uv "github.com/charmbracelet/ultraviolet"
-	"tuios.dev/vt/vtgen"
+	"github.com/getan/tuios-mini/vt/vtgen"
 )
 
 // diffFuzzCols and diffFuzzRows size the screen for a campaign. Smaller than

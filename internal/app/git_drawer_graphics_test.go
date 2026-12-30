@@ -10,7 +10,7 @@ import (
 	"github.com/getan/tuios-mini/internal/config"
 	"github.com/getan/tuios-mini/internal/review"
 	"github.com/getan/tuios-mini/internal/terminal"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 func gitDrawerGraphicsOS(t *testing.T, kp *KittyPassthrough, id string) *OS {

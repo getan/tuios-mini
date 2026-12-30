@@ -3,7 +3,7 @@ package fuzz
 import (
 	"math/rand/v2"
 
-	"tuios.dev/vt/vtgen"
+	"github.com/getan/tuios-mini/vt/vtgen"
 )
 
 // source is where a generator's randomness comes from. Two implementations feed

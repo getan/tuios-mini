@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/getan/tuios-mini/internal/harness"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // progressHarness is a manifest whose harness uses OSC 9;4 its own way:

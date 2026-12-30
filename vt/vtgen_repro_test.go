@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios.dev/vt/vtgen"
+	"github.com/getan/tuios-mini/vt/vtgen"
 )
 
 // Pinned generator findings, replayed on every ordinary test run.

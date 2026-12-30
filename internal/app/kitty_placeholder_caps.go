@@ -6,7 +6,7 @@ import (
 
 	"github.com/getan/tuios-mini/internal/config"
 	"github.com/getan/tuios-mini/internal/lazyre"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // Whether the host terminal can draw kitty Unicode placeholders.

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // A repainting guest hands us the same bitmap over and over with a little of

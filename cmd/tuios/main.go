@@ -19,9 +19,9 @@ import (
 	"github.com/getan/tuios-mini/internal/serverscope"
 	"github.com/getan/tuios-mini/internal/session"
 	"github.com/getan/tuios-mini/internal/theme"
+	"github.com/getan/tuios-mini/vt"
 	"github.com/spf13/cobra"
 	"tuios.dev/shot"
-	"tuios.dev/vt"
 )
 
 // Version information (set by goreleaser)

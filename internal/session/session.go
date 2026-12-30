@@ -29,9 +29,9 @@ import (
 	"github.com/getan/tuios-mini/internal/memtrim"
 	"github.com/getan/tuios-mini/internal/ptyspawn"
 	"github.com/getan/tuios-mini/internal/serverscope"
+	"github.com/getan/tuios-mini/vt"
+	"github.com/getan/tuios-mini/vt/snapshot"
 	"tuios.dev/progstatus"
-	"tuios.dev/vt"
-	"tuios.dev/vt/snapshot"
 )
 
 // debugEnabled returns true if debug logging is enabled via TUIOS_DEBUG_INTERNAL env var

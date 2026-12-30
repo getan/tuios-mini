@@ -16,8 +16,8 @@ import (
 
 	"github.com/getan/tuios-mini/internal/federation"
 	"github.com/getan/tuios-mini/internal/harness"
+	"github.com/getan/tuios-mini/vt"
 	"github.com/google/uuid"
-	"tuios.dev/vt"
 )
 
 // routedVerbTimeout bounds how long a verb routed to an attached TUI waits for

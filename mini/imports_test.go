@@ -84,7 +84,7 @@ var stillLinked = []string{
 	// The terminal libraries the daemon's own rendering-adjacent code pulls in.
 	"charm.land/lipgloss",
 	"github.com/charmbracelet/ultraviolet",
-	"tuios.dev/vt",
+	"github.com/getan/tuios-mini/vt",
 }
 
 // TestMiniLinksTheDaemonAndNotTheTUI is the boundary the embedding depends on.

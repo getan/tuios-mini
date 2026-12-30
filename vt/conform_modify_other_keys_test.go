@@ -9,7 +9,7 @@ package vt_test
 import (
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 func TestConform_XTMODKEYS(t *testing.T) {

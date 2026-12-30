@@ -3,7 +3,7 @@ package vt_test
 import (
 	"testing"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // TestResizeCostDoesNotScaleWithMarks is the budget: a guest that leaves

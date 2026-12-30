@@ -7,7 +7,7 @@ import (
 
 	"github.com/getan/tuios-mini/internal/config"
 	"github.com/getan/tuios-mini/internal/theme"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // Dimming an unfocused pane's content is the one appearance question the frame

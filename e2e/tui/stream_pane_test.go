@@ -18,7 +18,7 @@ import (
 	"time"
 
 	"github.com/charmbracelet/x/ansi"
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 // The phone's path into a daemon, end to end: a real daemon, the real
