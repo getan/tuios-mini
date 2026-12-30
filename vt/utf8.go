@@ -509,14 +509,19 @@ func (e *Emulator) attachZeroWidth(content string) printOutcome {
 		cell.Content = joined
 		changed = true
 	}
-	if changed {
-		// The mark joins a character already printed, which keeps the
-		// protection it was printed with.
-		was := e.scr.buf.Protected(tx, y)
-		e.scr.SetCell(tx, y, &cell)
-		if was {
-			e.scr.buf.setProtected(tx, y, max(cell.Width, 1), true)
-		}
+	if !changed {
+		// Nothing joined the cell before it. A leading Prepend rune can still
+		// bind to a base arriving in a later Write, so a Write boundary must
+		// keep the cluster deferred instead of dropping it here: the whole
+		// write would have kept it buffered for that base.
+		return printDeferred
+	}
+	// The mark joins a character already printed, which keeps the
+	// protection it was printed with.
+	was := e.scr.buf.Protected(tx, y)
+	e.scr.SetCell(tx, y, &cell)
+	if was {
+		e.scr.buf.setProtected(tx, y, max(cell.Width, 1), true)
 	}
 	return printConsumed
 }
