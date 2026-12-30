@@ -118,7 +118,7 @@ with_proxy() {
 	tmp=$(mktemp -d)
 	(cd "$repo" && build_proxy "$tmp") || status=$?
 	if [ "$status" -eq 0 ]; then
-		GOPROXY="file://$tmp,$(go env GOPROXY)" GONOSUMDB=tuios.dev "$@" || status=$?
+		GOPROXY="file://$tmp,$(go env GOPROXY)" GONOSUMDB=tuios.dev,github.com/getan/tuios-mini "$@" || status=$?
 	fi
 	rm -rf "$tmp"
 	return "$status"

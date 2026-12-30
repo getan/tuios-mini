@@ -79,7 +79,7 @@ jobs:
         # commits, so the check does not depend on tuios.dev.
         run: |
           scripts/library-pins.sh proxy "$RUNNER_TEMP/libproxy"
-          export GOPROXY="file://$RUNNER_TEMP/libproxy,$(go env GOPROXY)" GONOSUMDB=tuios.dev
+          export GOPROXY="file://$RUNNER_TEMP/libproxy,$(go env GOPROXY)" GONOSUMDB=tuios.dev,github.com/getan/tuios-mini
           for dir in . e2e/tui progstatus vt swatch shot; do
             if ! (cd "$dir" && GOWORK=off go mod tidy -diff); then
               echo "$dir/go.mod is not tidy; run: (cd $dir && go mod tidy)" >&2

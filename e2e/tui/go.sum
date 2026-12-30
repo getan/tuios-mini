@@ -36,6 +36,8 @@ github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/fsnotify/fsnotify v1.10.1 h1:b0/UzAf9yR5rhf3RPm9gf3ehBPpf0oZKIjtpKrx59Ho=
 github.com/fsnotify/fsnotify v1.10.1/go.mod h1:TLheqan6HD6GBK6PrDWyDPBaEV8LspOxvPSjC+bVfgo=
+github.com/getan/tuios-mini/vt v0.0.0-20261230094100-0e2b92c2875f h1:MHX6CZkKaoecF7lU34vb78qPpYU69774QZiLSY+6Rq8=
+github.com/getan/tuios-mini/vt v0.0.0-20261230094100-0e2b92c2875f/go.mod h1:enuvD4vLZR+FuOuSRg+a7R6D6FZ3elOjlJ0ISwQpqU8=
 github.com/inconshreveable/mousetrap v1.1.0 h1:wN+x4NVGpMsO7ErUn/mUI3vEoE6Jt13X2s0bqwp9tc8=
 github.com/inconshreveable/mousetrap v1.1.0/go.mod h1:vpF70FUmC8bwa3OWnCshd2FqLfsEA9PFc4w1p2J65bw=
 github.com/lrstanley/bubbletint/v2 v2.0.2 h1:JvLHMf7qI/UE47AyNsD9jVI7h2VQvq+4AYcHNe8DwSQ=
@@ -88,5 +90,3 @@ tuios.dev/shot v0.2.0 h1:lAWvNN/XfqxKAHxlJ8l0Ee1NHI+QYRgARVKQ83D8Azw=
 tuios.dev/shot v0.2.0/go.mod h1:6fhIgX/x7TpDqi+LCipIZYJvegMF2jfGqzukF7B6vTM=
 tuios.dev/swatch v0.1.0 h1:8nPScuyW0yuSgYNzCrQpNSLwEJp2mFrM5TocMbr4lM0=
 tuios.dev/swatch v0.1.0/go.mod h1:+YERlhpL1niy5V1gEFcr7KKkxpGUvmug1kiGJDiS4j4=
-tuios.dev/vt v0.2.0 h1:VIkzOkknEshMcrBGXYQQPs/S4Rk3hBbkYEXo5I/hGoM=
-tuios.dev/vt v0.2.0/go.mod h1:fKipZ0jUN3HNyKNIvijTji4y2caLJwqKPJm3R8ywWXU=

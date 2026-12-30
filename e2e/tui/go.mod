@@ -6,7 +6,7 @@ toolchain go1.26.12
 
 require (
 	github.com/Gaurav-Gosain/tuitest v0.1.0
-	tuios.dev/vt v0.2.0
+	github.com/getan/tuios-mini/vt v0.0.0-20261230094100-0e2b92c2875f
 )
 
 require (

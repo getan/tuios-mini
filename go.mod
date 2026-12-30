@@ -60,6 +60,7 @@ require (
 	github.com/coder/websocket v1.8.15
 	github.com/creack/pty v1.1.24 // indirect
 	github.com/ebitengine/purego v0.10.2
+	github.com/getan/tuios-mini/vt v0.0.0-20261230094100-0e2b92c2875f
 	github.com/go-logfmt/logfmt v0.6.1 // indirect
 	github.com/go-ole/go-ole v1.3.0 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
@@ -84,5 +85,4 @@ require (
 	tuios.dev/progstatus v0.1.0
 	tuios.dev/shot v0.2.0
 	tuios.dev/swatch v0.1.0
-	tuios.dev/vt v0.2.0
 )

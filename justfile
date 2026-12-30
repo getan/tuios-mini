@@ -409,7 +409,7 @@ _tidy mode:
     proxy={{ quote(out / "libproxy") }}
     rm -rf "$proxy"
     scripts/library-pins.sh proxy "$proxy" >/dev/null
-    export GOPROXY="file://$proxy,$(go env GOPROXY)" GONOSUMDB=tuios.dev
+    export GOPROXY="file://$proxy,$(go env GOPROXY)" GONOSUMDB=tuios.dev,github.com/getan/tuios-mini
     for dir in . e2e/tui progstatus vt swatch shot; do
         echo "go mod tidy $1 ($dir)"
         (cd "$dir" && GOWORK=off go mod tidy $1)

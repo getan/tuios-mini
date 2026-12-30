@@ -150,7 +150,7 @@ func MakeCell(content string, width int, style uv.Style, link uv.Link, p *Palett
 }
 
 // Screen is a terminal screen that FromScreen can read. The emulators of
-// github.com/getan/tuios-mini/vt satisfy it.
+// tuios.dev/vt satisfy it.
 type Screen interface {
 	Width() int
 	Height() int
