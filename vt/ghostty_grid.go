@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"image/color"
 	"strings"
+	"unsafe"
 
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
@@ -37,6 +38,10 @@ type ghosttyCellDecoder struct {
 	// giving up the fast decoder.
 	protBit uint64
 	hasProt bool
+	// Where a background-only cell keeps its colour, in the same union as the
+	// codepoint.
+	rLSB, gLSB, bLSB uint64
+	palLSB           uint64
 }
 
 func newGhosttyCellDecoder() ghosttyCellDecoder {
@@ -84,7 +89,7 @@ func newGhosttyCellDecoder() ghosttyCellDecoder {
 			Bits map[string]field `json:"bits"`
 		} `json:"arms"`
 	}
-	ok5 := false
+	ok5, ok6 := false, false
 	if rawContent, okC := cell.Bits["content"]; okC {
 		if err := json.Unmarshal(rawContent, &content); err == nil {
 			if arm, okA := content.Arms["CODEPOINT"]; okA {
@@ -94,9 +99,19 @@ func newGhosttyCellDecoder() ghosttyCellDecoder {
 					ok5 = true
 				}
 			}
+			rgb := content.Arms["BG_COLOR_RGB"].Bits
+			r, okR := rgb["r"]
+			g, okG := rgb["g"]
+			b, okB := rgb["b"]
+			pal, okP := content.Arms["BG_COLOR_PALETTE"].Bits["index"]
+			if okR && okG && okB && okP {
+				d.rLSB, d.gLSB, d.bLSB = content.LSB+r.LSB, content.LSB+g.LSB, content.LSB+b.LSB
+				d.palLSB = content.LSB + pal.LSB
+				ok6 = true
+			}
 		}
 	}
-	if !(ok1 && ok2 && ok3 && ok4 && ok5) {
+	if !(ok1 && ok2 && ok3 && ok4 && ok5 && ok6) {
 		return d
 	}
 	d.tagLSB, d.tagMask = tag.LSB, (1<<tag.Width)-1
@@ -128,6 +143,53 @@ func (d *ghosttyCellDecoder) decode(v uint64) decodedCell {
 		link:    (v>>d.linkBit)&1 != 0,
 		prot:    d.hasProt && (v>>d.protBit)&1 != 0,
 	}
+}
+
+// background reads the colour out of a packed background-only cell.
+func (d *ghosttyCellDecoder) background(v uint64, tag gh.CellContentTag) gh.StyleColor {
+	if tag == gh.CellContentBgColorPalette {
+		return gh.StyleColor{Tag: gh.StyleColorPalette, Palette: uint8(v >> d.palLSB)}
+	}
+	return gh.StyleColor{Tag: gh.StyleColorRGB, RGB: gh.ColorRGB{
+		R: uint8(v >> d.rLSB),
+		G: uint8(v >> d.gLSB),
+		B: uint8(v >> d.bLSB),
+	}}
+}
+
+// backgroundMemo is backgroundOnlyStyle's last answer. The zero value holds no
+// colour, which matches a cell whose colour could not be read: it has no style.
+type backgroundMemo struct {
+	color gh.StyleColor
+	style uv.Style
+}
+
+// backgroundOnlyStyle is the style of a cell whose content tag says it holds
+// only a background. The library erases under a coloured pen with these: the
+// colour is in the cell, the style ID is 0, and no style lookup finds it.
+//
+// memo holds the last answer, because a clear fills whole rows with one colour
+// and boxing the colour per cell would allocate per cell. It lives for one row
+// or one history line, so it cannot outlast a palette change.
+func (t *GhosttyTerminal) backgroundOnlyStyle(memo *backgroundMemo, cell *gh.Cell, tag gh.CellContentTag, pal *ghosttyPalette) uv.Style {
+	var sc gh.StyleColor
+	switch {
+	case t.dec.ok:
+		sc = t.dec.background(cell.PackedValue(), tag)
+	case tag == gh.CellContentBgColorPalette:
+		if i, err := cell.ColorPalette(); err == nil {
+			sc = gh.StyleColor{Tag: gh.StyleColorPalette, Palette: i}
+		}
+	default:
+		if rgb, err := cell.ColorRGB(); err == nil {
+			sc = gh.StyleColor{Tag: gh.StyleColorRGB, RGB: rgb}
+		}
+	}
+	if memo.color != sc {
+		memo.color = sc
+		memo.style = uv.Style{Bg: t.resolveStyleColor(sc, pal)}
+	}
+	return memo.style
 }
 
 // decodeCellSlow reads the same fields through cgo getters, for builds whose
@@ -220,6 +282,7 @@ func (t *GhosttyTerminal) syncRowLocked(buf *grid, y int) {
 	n := view.Len()
 	cellsLoaded := false
 	memo := kittyPlaceholderMemo{x: -2}
+	var bg backgroundMemo
 	for x := 0; x < n && x < t.width; x++ {
 		cell := view.Cell(x)
 		var dc decodedCell
@@ -284,9 +347,12 @@ func (t *GhosttyTerminal) syncRowLocked(buf *grid, y int) {
 			// Background-only cells carry no text.
 			out.Content = " "
 			out.Width = 1
+			out.Style = t.backgroundOnlyStyle(&bg, cell, dc.tag, nil)
 		}
 
-		out.Style = t.styleFor(dc.styleID, x)
+		if dc.styleID != 0 {
+			out.Style = t.styleFor(dc.styleID, x)
+		}
 		// A kitty placeholder cell names its image in its foreground colour,
 		// and the name the guest used is not the one the host knows the image
 		// by. libghostty owns the write side here, so the rewrite happens on
@@ -503,7 +569,7 @@ func (t *GhosttyTerminal) CursorPen() (uv.Style, uv.Link) {
 		return uv.Style{}, uv.Link{}
 	}
 	t.flushRestoreLocked()
-	gs, err := t.term.CursorStyle()
+	gs, err := t.term.CursorSGRStyle()
 	if err != nil || gs == nil {
 		return uv.Style{}, uv.Link{}
 	}
@@ -575,22 +641,54 @@ func (t *GhosttyTerminal) TailText(n int) []string {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.syncLocked()
-	buf := t.bufs[t.active]
-	out := make([]string, 0, n)
-	var b strings.Builder
-	for y := t.height - 1; y >= 0 && len(out) < n; y-- {
-		b.Reset()
-		for x := 0; x < t.width; x++ {
-			if c := buf.CellAt(x, y); c != nil {
-				b.WriteString(CellText(c.Content))
+	w, h := t.width, t.height
+	if w <= 0 || h <= 0 {
+		return nil
+	}
+	grid := t.bufs[t.active]
+
+	// The same one-pass loop as Emulator.TailText; see there for why the rows
+	// can be cut from the buffer with unsafe.String.
+	m := min(n, h)
+	var endsStack [64]int
+	ends := endsStack[:0]
+	if m > len(endsStack) {
+		ends = make([]int, 0, m)
+	}
+	buf := make([]byte, 0, m*w)
+	last := w
+	for y := h - 1; y >= 0 && len(ends) < n; y-- {
+		start := len(buf)
+		if cap(buf)-start < last {
+			nb := make([]byte, start, start+min(n-len(ends), y+1)*last)
+			copy(nb, buf)
+			buf = nb
+		}
+		for x := range w {
+			if c := grid.CellAt(x, y); c != nil {
+				buf = append(buf, CellText(c.Content)...)
 			}
 		}
-		if line := strings.TrimRight(b.String(), " \t"); line != "" {
-			out = append(out, line)
+		last = max(last, len(buf)-start)
+		i := len(buf)
+		for i > start && (buf[i-1] == ' ' || buf[i-1] == '\t') {
+			i--
+		}
+		buf = buf[:i]
+		if i > start {
+			ends = append(ends, i)
 		}
 	}
-	for i, j := 0, len(out)-1; i < j; i, j = i+1, j-1 {
-		out[i], out[j] = out[j], out[i]
+	k := len(ends)
+	out := make([]string, k)
+	if k == 0 {
+		return out
+	}
+	s := unsafe.String(unsafe.SliceData(buf), len(buf))
+	prev := 0
+	for i, end := range ends {
+		out[k-1-i] = s[prev:end]
+		prev = end
 	}
 	return out
 }
@@ -614,7 +712,9 @@ func (t *GhosttyTerminal) reserveImageSpaceLocked(rows, _ int) {
 	endY := startY + rows
 	scrollCount := 0
 	if endY > height {
-		scrollCount = min(endY-height, height)
+		// As the pure emulator: a picture taller than the screen runs into
+		// the scrollback, so every row is reserved, up to maxReserveScroll.
+		scrollCount = min(endY-height, maxReserveScroll)
 	}
 	finalY := startY + rows - scrollCount
 	if finalY >= height {
@@ -624,7 +724,7 @@ func (t *GhosttyTerminal) reserveImageSpaceLocked(rows, _ int) {
 	var seq strings.Builder
 	if scrollCount > 0 {
 		// Save the pen, blank it, scroll from the bottom row, restore.
-		pen, err := t.term.CursorStyle()
+		pen, err := t.term.CursorSGRStyle()
 		penSeq := ""
 		if err == nil && pen != nil {
 			s := t.convertStyle(pen)
@@ -654,6 +754,17 @@ func (t *GhosttyTerminal) reserveImageSpaceLocked(rows, _ int) {
 // pure emulator. The pen is read and restored by hand rather than with DECSC,
 // because DECSC's one slot belongs to the guest.
 func (t *GhosttyTerminal) placeSixelLocked(rows, cols int, id uint32) {
+	t.placeImageLocked(rows, cols, id, true)
+}
+
+// PlaceImageMarkers implements [Terminal.PlaceImageMarkers].
+func (t *GhosttyTerminal) PlaceImageMarkers(rows, cols int, id uint32, move bool) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.placeImageLocked(rows, cols, id, move)
+}
+
+func (t *GhosttyTerminal) placeImageLocked(rows, cols int, id uint32, move bool) {
 	if rows <= 0 || cols <= 0 || t.closed.Load() {
 		return
 	}
@@ -662,10 +773,10 @@ func (t *GhosttyTerminal) placeSixelLocked(rows, cols int, id uint32) {
 	// One row more than the image: the cursor ends on the row under it, as
 	// in Emulator.placeSixel.
 	scroll := 0
-	if startY+rows+1 > height {
+	if move && startY+rows+1 > height {
 		scroll = min(startY+rows+1-height, height)
 	}
-	pen, err := t.term.CursorStyle()
+	pen, err := t.term.CursorSGRStyle()
 	penSeq := ""
 	if err == nil && pen != nil {
 		s := t.convertStyle(pen)
@@ -727,16 +838,102 @@ func (t *GhosttyTerminal) placeSixelLocked(rows, cols int, id uint32) {
 	if insert {
 		seq.WriteString("\x1b[4h")
 	}
-	finalY := min(startY+rows-scroll, height-1)
+	finalX, finalY := 0, min(startY+rows-scroll, height-1)
+	if !move {
+		finalX, finalY = startX, startY
+	}
+	t.restoreCursorLocked(&seq, finalX, finalY, origin, penSeq)
+	t.term.VTWrite([]byte(seq.String()))
+	t.gridStale = true
+	t.scrollGeneration++
+}
+
+// restoreCursorLocked ends a synthesized write: the cursor at (x, y) and the
+// guest's origin mode and pen back.
+func (t *GhosttyTerminal) restoreCursorLocked(seq *strings.Builder, x, y int, origin bool, penSeq string) {
 	if origin {
 		// Setting DECOM homes the cursor, so the move comes after it, in
 		// the region's coordinates.
 		seq.WriteString("\x1b[?6h")
-		fmt.Fprintf(&seq, "\x1b[%d;%dH", finalY-t.scrollRegion.Min.Y+1, 1)
+		fmt.Fprintf(seq, "\x1b[%d;%dH", y-t.scrollRegion.Min.Y+1, x+1)
 	} else {
-		fmt.Fprintf(&seq, "\x1b[%d;1H", finalY+1)
+		fmt.Fprintf(seq, "\x1b[%d;%dH", y+1, x+1)
 	}
 	seq.WriteString(penSeq)
+}
+
+// EraseImageMarkers implements [Terminal.EraseImageMarkers]: each run of
+// matching marker cells on a row is written over with blanks in the
+// background each cell had, the pen, modes and cursor put back after.
+func (t *GhosttyTerminal) EraseImageMarkers(match func(id uint32) bool) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.closed.Load() {
+		return
+	}
+	t.gridStale = true
+	t.syncLocked()
+	if t.activeAltLiveLocked() != (t.active == 1) {
+		return
+	}
+	buf := t.bufs[t.active]
+	startX, startY := t.cursorLocked()
+	pen, err := t.term.CursorSGRStyle()
+	penSeq := ""
+	if err == nil && pen != nil {
+		s := t.convertStyle(pen)
+		penSeq = penStyleSequence(&s)
+	}
+	insert, _ := t.term.Mode(gh.ModeInsert)
+	origin, _ := t.term.Mode(gh.ModeOrigin)
+	var seq strings.Builder
+	any := false
+	for y := range t.height {
+		run := -1
+		for x := 0; x <= t.width; x++ {
+			hit := false
+			var bg color.Color
+			if x < t.width {
+				if cell := buf.CellAt(x, y); cell != nil {
+					if id, _, _, ok := ParseSixelMarker(cell.Content); ok && match(id) {
+						hit, bg = true, cell.Style.Bg
+					}
+				}
+			}
+			if !hit {
+				run = -1
+				continue
+			}
+			if !any {
+				seq.WriteString("\x1b[0m")
+				if insert {
+					seq.WriteString("\x1b[4l")
+				}
+				if origin {
+					seq.WriteString("\x1b[?6l")
+				}
+				any = true
+			}
+			if run < 0 {
+				fmt.Fprintf(&seq, "\x1b[%d;%dH", y+1, x+1)
+				run = x
+			}
+			seq.WriteString("\x1b[0m")
+			if bg != nil {
+				st := uv.Style{Bg: bg}
+				seq.WriteString(penStyleSequence(&st))
+			}
+			seq.WriteByte(' ')
+		}
+	}
+	if !any {
+		return
+	}
+	seq.WriteString("\x1b[0m")
+	if insert {
+		seq.WriteString("\x1b[4h")
+	}
+	t.restoreCursorLocked(&seq, startX, startY, origin, penSeq)
 	t.term.VTWrite([]byte(seq.String()))
 	t.gridStale = true
 	t.scrollGeneration++

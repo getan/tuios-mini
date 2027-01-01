@@ -1,8 +1,8 @@
 # vt
 
-[![Go Reference](https://pkg.go.dev/badge/tuios.dev/vt.svg)](https://pkg.go.dev/tuios.dev/vt)
+[![Go Reference](https://pkg.go.dev/badge/github.com/getan/tuios-mini/vt.svg)](https://pkg.go.dev/github.com/getan/tuios-mini/vt)
 
-`tuios.dev/vt` is a terminal emulator in Go. It reads the bytes a program
+`github.com/getan/tuios-mini/vt` is a terminal emulator in Go. It reads the bytes a program
 writes to a terminal and keeps the screen they draw: the cells, their colours
 and attributes, the cursor, the scrollback and the modes. It is the emulator
 of [tuios](https://github.com/Gaurav-Gosain/tuios), where it runs every pane.
@@ -35,7 +35,7 @@ cgo.
 ## Install
 
 ```sh
-go get tuios.dev/vt
+go get github.com/getan/tuios-mini/vt
 ```
 
 It needs Go 1.26 or later. The go command reads the import path from
@@ -49,7 +49,7 @@ package main
 import (
 	"fmt"
 
-	"tuios.dev/vt"
+	"github.com/getan/tuios-mini/vt"
 )
 
 func main() {
@@ -94,11 +94,17 @@ never blocks.
 
 Sub-packages:
 
-- [`tuios.dev/vt/snapshot`](https://pkg.go.dev/tuios.dev/vt/snapshot)
+- [`github.com/getan/tuios-mini/vt/snapshot`](https://pkg.go.dev/github.com/getan/tuios-mini/vt/snapshot)
   captures an emulator's state, packs it for a wire or a file, and brings
   another emulator to the same state. `Replay` turns a state into the bytes
   that repaint it on any xterm-compatible terminal.
-- [`tuios.dev/vt/vtgen`](https://pkg.go.dev/tuios.dev/vt/vtgen) generates
+- [`github.com/getan/tuios-mini/vt/dnd`](https://pkg.go.dev/github.com/getan/tuios-mini/vt/dnd) reads and writes
+  kitty's drag and drop protocol (OSC 72): the command header, base64
+  payloads, MIME lists, and chunks joined again. It is the codec for an
+  emulator that implements `Callbacks.PrivateOSC` for code 72, or for a
+  program that accepts drops. The protocol is still marked as under
+  development by kitty.
+- [`github.com/getan/tuios-mini/vt/vtgen`](https://pkg.go.dev/github.com/getan/tuios-mini/vt/vtgen) generates
   terminal input from a grammar, for fuzzing an emulator. A failure reduces to
   a script of named sequences a person can read.
 

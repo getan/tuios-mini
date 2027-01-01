@@ -595,10 +595,7 @@ func (g *grid) blankRows(y, end int, c *uv.Cell) {
 	g.clearProtectedRows(y, end)
 	if isBlankFill(c) {
 		for i := y; i < end; i++ {
-			row := g.rows[i]
-			for x := range row[:g.ext[i]] {
-				row[x] = uv.EmptyCell
-			}
+			blankLine(g.rows[i][:g.ext[i]])
 			g.ext[i] = 0
 		}
 		return
@@ -618,6 +615,20 @@ func (g *grid) blankRows(y, end int, c *uv.Cell) {
 		row := g.row(i)
 		for x := range row {
 			row[x] = *c
+		}
+	}
+}
+
+// blankLine makes every cell of line a plain blank. A cell that is already
+// one column wide with no style or link differs from the blank only in its
+// content, so only the content is stored: a flood's rows are mostly such
+// cells, and a whole-cell store is 112 bytes and seven pointers.
+func blankLine(line uv.Line) {
+	for x := range line {
+		if c := &line[x]; plainPen(c) {
+			c.Content = " "
+		} else {
+			*c = uv.EmptyCell
 		}
 	}
 }
@@ -799,6 +810,10 @@ func (g *grid) anyRow(y, end int) bool {
 // It runs under a read lock, alongside other readers, so it must not write to
 // the grid. A row that has not been written is all blanks, and a line's text
 // drops trailing blanks, so its text is empty.
+//
+// Every row is written into the one builder by writeLineText rather than
+// through uv.Line.String, which builds a strings.Builder and a bytes.Buffer
+// for each row. Callers poll this while a tape waits on text.
 func (g *grid) String() string {
 	var b strings.Builder
 	for y, row := range g.rows {
@@ -806,10 +821,38 @@ func (g *grid) String() string {
 			b.WriteByte('\n')
 		}
 		if row != nil {
-			b.WriteString(row.String())
+			// Cells at or past the extent are plain blanks, which a row's end drops.
+			writeLineText(&b, row[:min(g.ext[y], len(row))])
 		}
 	}
 	return b.String()
+}
+
+// writeLineText writes what uv.Line.String returns for line, without a
+// builder of its own.
+//
+// uv.Line.String skips a cell equal to the zero Cell, holds back a cell equal
+// to EmptyCell as a pending space, and writes any other cell's content after
+// the pending spaces. Spaces still pending at the end are dropped. A cell
+// that is not zero but has no content, such as an unstyled empty cell of
+// width 1, is not a blank: it releases the pending spaces. The spaces are
+// counted, not buffered.
+func writeLineText(b *strings.Builder, line uv.Line) {
+	pending := 0
+	for i := range line {
+		c := &line[i]
+		if c.IsZero() {
+			continue
+		}
+		if isBlankCell(c) {
+			pending++
+			continue
+		}
+		for ; pending > 0; pending-- {
+			b.WriteByte(' ')
+		}
+		b.WriteString(c.Content)
+	}
 }
 
 // Render returns the grid as styled text, one line per row, with a cluster

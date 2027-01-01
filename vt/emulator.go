@@ -4,10 +4,12 @@ import (
 	"encoding/binary"
 	"image/color"
 	"io"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
+	"unicode/utf8"
 
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
@@ -73,7 +75,7 @@ type Emulator struct {
 	reportFg, reportBg color.Color
 	guestFg, guestBg   bool
 	// reportPal answers an OSC 4 query for a slot nothing else has set. See
-	// SetReportPalette.
+	// SetReportColors.
 	reportPal [16]color.Color
 
 	// Terminal modes. Written only by the PTY reader goroutine (via setMode,
@@ -367,8 +369,30 @@ func clustersJoin(a, b string) bool {
 		// a text screen.
 		return false
 	}
+	last, _ := utf8.DecodeLastRuneInString(a)
+	first, _ := utf8.DecodeRuneInString(b)
+	if neverJoins(last) && neverJoins(first) {
+		// Symbol screens are made of these pairs, and asking the segmenter
+		// concatenates and runs it for each one.
+		return false
+	}
 	cl, _ := ansi.FirstGraphemeCluster(a+b, ansi.GraphemeWidth)
 	return len(cl) > len(a)
+}
+
+// neverJoins reports whether r is in a range where no rune can take part in a
+// rule that joins two clusters. UAX #29 joins across a boundary only when one
+// of the two runes is CR or LF, Hangul jamo, Extend, ZWJ, SpacingMark,
+// Prepend, a Regional_Indicator or an Indic conjunct class, and nothing in
+// U+0020 to U+02FF (Latin), U+2100 to U+2BFF (letterlike symbols, arrows,
+// maths, box drawing, blocks, shapes, dingbats, braille) or U+E000 to U+F8FF
+// (the private use area, where Powerline and icon fonts live) has any of
+// them. The range starts at U+0020 and not at zero so that CR, which joins LF,
+// stays out whatever the ASCII check above it does.
+func neverJoins(r rune) bool {
+	return r >= 0x20 && r <= 0x2FF ||
+		r >= 0x2100 && r <= 0x2BFF ||
+		r >= 0xE000 && r <= 0xF8FF
 }
 
 // Render renders a snapshot of the terminal screen as a string with styles and
@@ -623,10 +647,31 @@ func (e *Emulator) SemanticMarkers() *SemanticMarkerList {
 	return e.semanticMarkers
 }
 
-// extractCommandText extracts the command text between a B marker position
-// and a C marker position, for OSC 133 command capture.
-func (e *Emulator) extractCommandText(bLine, bCol, cLine, _ int) string {
-	return extractCommandTextFrom(e, bLine, bCol, cLine)
+// Bounds of the command text one OSC 133 C marker captures. Without them a
+// program that prints one B, a long output and then many C markers made each
+// C read every line from B to the cursor and keep the text, so time and
+// memory grew with lines times markers.
+const (
+	// maxCommandLines is the most lines from B to C that are read. A span
+	// longer than this is output, not a typed command, and captures nothing.
+	maxCommandLines = 64
+	// maxCommandBytes is the most bytes of command text one marker keeps.
+	maxCommandBytes = 16 << 10
+)
+
+// captureCommandText is the command text for a C marker at cLine: the text
+// from the last B marker to cLine, bounded by maxCommandLines and
+// maxCommandBytes. A second C after the same B gets the first one's text
+// without a read. With no B it is empty.
+func captureCommandText(list *SemanticMarkerList, r markerGridReader, cLine int) string {
+	b, prevC := list.commandStartForCapture()
+	if prevC != nil {
+		return prevC.CapturedText
+	}
+	if b == nil {
+		return ""
+	}
+	return extractCommandTextFrom(r, b.AbsLine, b.Col, cLine)
 }
 
 // markerGridReader is the read surface extractCommandTextFrom needs. Both
@@ -638,45 +683,74 @@ type markerGridReader interface {
 	ScrollbackLen() int
 	ScrollbackLine(index int) uv.Line
 	CellAt(x, y int) *uv.Cell
+	// lineSoftWrapped reports whether the line at absLine (scrollback first,
+	// then the screen) carries on to the next line by autowrap.
+	lineSoftWrapped(absLine int) bool
+}
+
+// lineSoftWrapped is markerGridReader's wrap query for the pure Go emulator.
+func (e *Emulator) lineSoftWrapped(absLine int) bool {
+	if sbLen := e.ScrollbackLen(); absLine < sbLen {
+		wrapped, _ := e.ScrollbackSoftWrapped(absLine)
+		return wrapped
+	} else {
+		wrapped, _ := e.RowSoftWrapped(absLine - sbLen)
+		return wrapped
+	}
 }
 
 // extractCommandTextFrom extracts the command text between a B marker
 // position and a C marker position.
+//
+// It reads at most maxCommandLines lines and keeps at most maxCommandBytes:
+// a span of more lines captures nothing, and longer text is cut at a rune
+// boundary.
 func extractCommandTextFrom(e markerGridReader, bLine, bCol, cLine int) string {
+	if cLine-bLine > maxCommandLines || cLine < bLine {
+		return ""
+	}
 	sbLen := e.ScrollbackLen()
 	width := e.Width()
 	height := e.Height()
 
+	// readLine reads one line as text. Cells with no content read as spaces
+	// and are trimmed off the end. A line that soft-wraps keeps its own
+	// trailing spaces, cells that hold a space, because the command goes on
+	// past them on the next line: "echo " split after the space must not
+	// come back as "echofiller".
 	readLine := func(absLine int) string {
+		var cells []string
 		if absLine < sbLen {
-			line := e.ScrollbackLine(absLine)
-			if line == nil {
+			for _, cell := range e.ScrollbackLine(absLine) {
+				cells = append(cells, cell.Content)
+			}
+		} else {
+			screenY := absLine - sbLen
+			if screenY < 0 || screenY >= height {
 				return ""
 			}
-			var sb strings.Builder
-			for _, cell := range line {
-				if cell.Content != "" {
-					sb.WriteString(string(cell.Content))
-				} else {
-					sb.WriteByte(' ')
+			for x := range width {
+				content := ""
+				if cell := e.CellAt(x, screenY); cell != nil {
+					content = cell.Content
 				}
+				cells = append(cells, content)
 			}
-			return strings.TrimRight(sb.String(), " ")
 		}
-		screenY := absLine - sbLen
-		if screenY < 0 || screenY >= height {
-			return ""
-		}
+		wrapped := e.lineSoftWrapped(absLine)
 		var sb strings.Builder
-		for x := range width {
-			cell := e.CellAt(x, screenY)
-			if cell != nil && cell.Content != "" {
-				sb.WriteString(string(cell.Content))
-			} else {
+		end := len(cells)
+		for end > 0 && (cells[end-1] == "" || (!wrapped && cells[end-1] == " ")) {
+			end--
+		}
+		for _, c := range cells[:end] {
+			if c == "" {
 				sb.WriteByte(' ')
+			} else {
+				sb.WriteString(c)
 			}
 		}
-		return strings.TrimRight(sb.String(), " ")
+		return sb.String()
 	}
 
 	// Single-line command (most common case)
@@ -686,20 +760,46 @@ func extractCommandTextFrom(e markerGridReader, bLine, bCol, cLine int) string {
 		if bCol >= len(runes) {
 			return ""
 		}
-		return strings.TrimSpace(string(runes[bCol:]))
+		return capBytes(strings.TrimSpace(string(runes[bCol:])))
 	}
 
-	// Multi-line command
-	var parts []string
-	firstLine := readLine(bLine)
-	runes := []rune(firstLine)
-	if bCol < len(runes) {
-		parts = append(parts, strings.TrimSpace(string(runes[bCol:])))
+	// Multi-line command. A line that soft-wraps runs on into the next one
+	// with nothing between them: the shell drew one long line, and the
+	// newline is the terminal's, not the person's. Only a line the shell
+	// ended (a continuation prompt after a typed newline) starts a new part.
+	var out, cur strings.Builder
+	parts := 0
+	if runes := []rune(readLine(bLine)); bCol < len(runes) {
+		cur.WriteString(strings.TrimLeft(string(runes[bCol:]), " "))
 	}
-	for line := bLine + 1; line < cLine; line++ {
-		parts = append(parts, readLine(line))
+	endPart := func() {
+		if parts > 0 {
+			out.WriteByte('\n')
+		}
+		parts++
+		out.WriteString(strings.TrimRight(cur.String(), " "))
+		cur.Reset()
 	}
-	return strings.Join(parts, "\n")
+	for line := bLine + 1; line < cLine && out.Len()+cur.Len() <= maxCommandBytes; line++ {
+		if !e.lineSoftWrapped(line - 1) {
+			endPart()
+		}
+		cur.WriteString(readLine(line))
+	}
+	endPart()
+	return capBytes(out.String())
+}
+
+// capBytes cuts s to at most maxCommandBytes, at a rune boundary.
+func capBytes(s string) string {
+	if len(s) <= maxCommandBytes {
+		return s
+	}
+	n := maxCommandBytes
+	for n > 0 && !utf8.RuneStart(s[n]) {
+		n--
+	}
+	return strings.Clone(s[:n])
 }
 
 // ScrollbackLine returns a line from the scrollback buffer at the given index.
@@ -786,6 +886,10 @@ func (e *Emulator) CursorPosition() uv.Position {
 	return uv.Pos(x, y)
 }
 
+// maxReserveScroll bounds the rows ReserveImageSpace scrolls for one picture:
+// the default scrollback, as rows past it are gone anyway.
+const maxReserveScroll = DefaultScrollbackSize
+
 // ReserveImageSpace reserves space for an image by moving cursor and outputting placeholders.
 // This ensures subsequent output appears below the image rather than on top of it.
 func (e *Emulator) ReserveImageSpace(rows, cols int) {
@@ -799,9 +903,12 @@ func (e *Emulator) ReserveImageSpace(rows, cols int) {
 	endY := startY + rows
 	scrollCount := 0
 	if endY > height {
-		// clamp: rows beyond the viewport cannot be shown, and a hostile r=
-		// could otherwise drive ~1e9 ScrollUp calls while holding the IO lock.
-		scrollCount = min(endY-height, height)
+		// Clamped to maxReserveScroll: a hostile r= could otherwise drive
+		// ~1e9 ScrollUp calls while holding the IO lock. The clamp is not the
+		// screen height: a picture taller than the screen, a long diagram,
+		// runs into the scrollback, and every row of it has to be reserved
+		// or the next output is drawn over its bottom.
+		scrollCount = min(endY-height, maxReserveScroll)
 		// Scroll with a blank pen. ScrollUp fills the rows it exposes with the
 		// pen background (background-colour erase), which is right for a scroll
 		// the guest caused by printing, but this one is ours: the guest emitted
@@ -880,6 +987,24 @@ func (e *Emulator) ReleaseAltScreen() {
 	clear(g.ext)
 	clear(g.wrap)
 	g.tail = nil
+}
+
+// ReleaseScrollbackCache drops the decoded history lines the main screen's
+// scrollback keeps for its readers. Scrolling a pane back, hovering a link or
+// browsing the history decodes each line it shows and keeps it, up to about
+// 7 MB, and after the pane is scrolled down again nothing reads them for the
+// rest of the pane's life. The next read decodes the line again, so the
+// history reads the same. A line already handed out stays valid, because the
+// release drops the cache's map and not the lines in it.
+func (e *Emulator) ReleaseScrollbackCache() {
+	sb := e.scrs[0].Scrollback()
+	if sb == nil {
+		return
+	}
+	sb.cacheMu.Lock()
+	sb.cache = nil
+	sb.cacheCells = 0
+	sb.cacheMu.Unlock()
 }
 
 // RestoreAltScreenMode restores the alternate screen mode state.
@@ -1402,6 +1527,10 @@ func (e *Emulator) TakeResponses() []byte {
 	return e.pipe.take()
 }
 
+// OnResponse sets a function called each time a reply is queued, on the
+// goroutine that queued it. It must not block. nil clears it.
+func (e *Emulator) OnResponse(fn func()) { e.pipe.setNotify(fn) }
+
 // Close closes the terminal.
 func (e *Emulator) Close() error {
 	if e.closed.Load() {
@@ -1598,20 +1727,18 @@ func (e *Emulator) SetDefaultBackgroundColor(c color.Color) {
 }
 
 // SetReportColors sets the colours an OSC 10 and OSC 11 query is answered with
-// while the guest has not set its own. A nil colour keeps the default answer.
-func (e *Emulator) SetReportColors(fg, bg color.Color) {
-	before := e.reportedBackground()
-	e.reportFg, e.reportBg = fg, bg
-	if report := colorSchemeChange(before, e.reportedBackground()); report != "" && e.isModeSet(ansi.ModeLightDark) {
-		_, _ = io.WriteString(e.pipe, report)
+// while the guest has not set its own, and the colours an OSC 4 query for one
+// of the sixteen ANSI slots is answered with while neither the guest nor a
+// theme has set the slot. A nil colour keeps the default answer.
+//
+// When any of them changes and the guest turned on mode 2031, the guest is
+// sent one colour scheme notice for the whole change. See color_scheme.go.
+func (e *Emulator) SetReportColors(fg, bg color.Color, pal [16]color.Color) {
+	changed := !sameReport(e.reportFg, e.reportBg, e.reportPal, fg, bg, pal)
+	e.reportFg, e.reportBg, e.reportPal = fg, bg, pal
+	if changed && e.isModeSet(ansi.ModeLightDark) {
+		_, _ = io.WriteString(e.pipe, colorSchemeNotice(e.reportedBackground()))
 	}
-}
-
-// SetReportPalette sets the colours an OSC 4 query for one of the sixteen
-// ANSI slots is answered with while neither the guest nor a theme has set the
-// slot. A nil entry keeps the default answer.
-func (e *Emulator) SetReportPalette(pal [16]color.Color) {
-	e.reportPal = pal
 }
 
 // reportedIndexedColor is the answer to an OSC 4 query: the guest's or the
@@ -1941,8 +2068,8 @@ func (e *Emulator) registerSixelGraphicsHandler() {
 					val /= 10
 				}
 				// Reverse digits
-				for i := len(digits) - 1; i >= 0; i-- {
-					fullData = append(fullData, digits[i])
+				for _, digit := range slices.Backward(digits) {
+					fullData = append(fullData, digit)
 				}
 			}
 		}
@@ -1980,13 +2107,50 @@ func (e *Emulator) registerSixelGraphicsHandler() {
 // Leaving the cursor on the last row instead let the next text a program
 // printed overwrite the picture's bottom row. See sixel_marker.go.
 func (e *Emulator) placeSixel(rows, cols int, id uint32) {
+	e.placeImage(rows, cols, id, true)
+}
+
+// PlaceImageMarkers writes the marker cells of image id, rows by cols, at the
+// cursor, as a sixel's are written: a kitty image drawn as glyphs on a host
+// without graphics (internal/app). With move the cursor ends at column 0 of
+// the row under the image, scrolling first so that row exists, as
+// ReserveImageSpace leaves it for a kitty image a host draws. Without (C=1)
+// nothing scrolls and the cursor stays, and rows past the screen are not
+// written.
+func (e *Emulator) PlaceImageMarkers(rows, cols int, id uint32, move bool) {
+	e.placeImage(rows, cols, id, move)
+}
+
+// EraseImageMarkers blanks every marker cell on the screen whose image id
+// match accepts, keeping its background: a kitty delete (a=d) of a picture
+// drawn as glyphs.
+func (e *Emulator) EraseImageMarkers(match func(id uint32) bool) {
+	height, width := e.scr.Height(), e.scr.Width()
+	for y := range height {
+		for x := range width {
+			old := e.scr.CellAt(x, y)
+			if old == nil {
+				continue
+			}
+			id, _, _, ok := ParseSixelMarker(old.Content)
+			if !ok || !match(id) {
+				continue
+			}
+			cell := uv.Cell{Content: " ", Width: 1}
+			cell.Style.Bg = old.Style.Bg
+			e.scr.SetCell(x, y, &cell)
+		}
+	}
+}
+
+func (e *Emulator) placeImage(rows, cols int, id uint32, move bool) {
 	if rows <= 0 || cols <= 0 {
 		return
 	}
 	startX, startY := e.scr.CursorPosition()
 	height, width := e.scr.Height(), e.scr.Width()
 	scroll := 0
-	if startY+rows+1 > height {
+	if move && startY+rows+1 > height {
 		// Clamped: rows past a full screen cannot be shown, and a hostile
 		// raster size would otherwise drive a scroll per row.
 		scroll = min(startY+rows+1-height, height)
@@ -2017,6 +2181,10 @@ func (e *Emulator) placeSixel(rows, cols int, id uint32) {
 			}
 			e.scr.SetCell(x, y, &cell)
 		}
+	}
+	if !move {
+		e.scr.setCursor(startX, startY, false)
+		return
 	}
 	e.scr.setCursor(0, min(startY+rows-scroll, height-1), false)
 }

@@ -3,6 +3,7 @@ package vt
 import (
 	"fmt"
 	"io"
+	"slices"
 
 	"github.com/charmbracelet/x/ansi"
 	"tuios.dev/progstatus"
@@ -47,17 +48,27 @@ type handlers struct {
 	pmHandlers  []PmHandler
 }
 
+// The Register functions that index a map carry //go:noinline. A new emulator
+// makes about 90 of these calls, and a copy inlined at each one cost 16 KB of
+// binary. They run once per emulator, so the call costs nothing that shows.
+
 // RegisterDcsHandler registers a DCS escape sequence handler.
+//
+//go:noinline
 func (h *handlers) RegisterDcsHandler(cmd int, handler DcsHandler) {
 	h.dcsHandlers[cmd] = append(h.dcsHandlers[cmd], handler)
 }
 
 // RegisterCsiHandler registers a CSI escape sequence handler.
+//
+//go:noinline
 func (h *handlers) RegisterCsiHandler(cmd int, handler CsiHandler) {
 	h.csiHandlers[cmd] = append(h.csiHandlers[cmd], handler)
 }
 
 // RegisterOscHandler registers an OSC escape sequence handler.
+//
+//go:noinline
 func (h *handlers) RegisterOscHandler(cmd int, handler OscHandler) {
 	h.oscHandlers[cmd] = append(h.oscHandlers[cmd], handler)
 }
@@ -78,6 +89,8 @@ func (h *handlers) RegisterPmHandler(handler PmHandler) {
 }
 
 // RegisterEscHandler registers an ESC escape sequence handler.
+//
+//go:noinline
 func (h *handlers) RegisterEscHandler(cmd int, handler EscHandler) {
 	h.escHandler[cmd] = append(h.escHandler[cmd], handler)
 }
@@ -93,8 +106,8 @@ func (h *handlers) handleCc(r byte) bool {
 	// Reverse iterate over the handlers so that the last registered handler
 	// is the first to be called.
 	hs := h.ccHandlers[r]
-	for i := len(hs) - 1; i >= 0; i-- {
-		if hs[i]() {
+	for _, h := range slices.Backward(hs) {
+		if h() {
 			return true
 		}
 	}
@@ -107,8 +120,8 @@ func (h *handlers) handleDcs(cmd ansi.Cmd, params ansi.Params, data []byte) bool
 	// Reverse iterate over the handlers so that the last registered handler
 	// is the first to be called.
 	if handlers, ok := h.dcsHandlers[int(cmd)]; ok {
-		for i := len(handlers) - 1; i >= 0; i-- {
-			if handlers[i](params, data) {
+		for _, handler := range slices.Backward(handlers) {
+			if handler(params, data) {
 				return true
 			}
 		}
@@ -122,8 +135,8 @@ func (h *handlers) handleCsi(cmd ansi.Cmd, params ansi.Params) bool {
 	// Reverse iterate over the handlers so that the last registered handler
 	// is the first to be called.
 	if handlers, ok := h.csiHandlers[int(cmd)]; ok {
-		for i := len(handlers) - 1; i >= 0; i-- {
-			if handlers[i](params) {
+		for _, handler := range slices.Backward(handlers) {
+			if handler(params) {
 				return true
 			}
 		}
@@ -137,8 +150,8 @@ func (h *handlers) handleOsc(cmd int, data []byte) bool {
 	// Reverse iterate over the handlers so that the last registered handler
 	// is the first to be called.
 	if handlers, ok := h.oscHandlers[cmd]; ok {
-		for i := len(handlers) - 1; i >= 0; i-- {
-			if handlers[i](data) {
+		for _, handler := range slices.Backward(handlers) {
+			if handler(data) {
 				return true
 			}
 		}
@@ -151,8 +164,8 @@ func (h *handlers) handleOsc(cmd int, data []byte) bool {
 func (h *handlers) handleApc(data []byte) bool {
 	// Reverse iterate over the handlers so that the last registered handler
 	// is the first to be called.
-	for i := len(h.apcHandlers) - 1; i >= 0; i-- {
-		if h.apcHandlers[i](data) {
+	for _, v := range slices.Backward(h.apcHandlers) {
+		if v(data) {
 			return true
 		}
 	}
@@ -164,8 +177,8 @@ func (h *handlers) handleApc(data []byte) bool {
 func (h *handlers) handleSos(data []byte) bool {
 	// Reverse iterate over the handlers so that the last registered handler
 	// is the first to be called.
-	for i := len(h.sosHandlers) - 1; i >= 0; i-- {
-		if h.sosHandlers[i](data) {
+	for _, v := range slices.Backward(h.sosHandlers) {
+		if v(data) {
 			return true
 		}
 	}
@@ -177,8 +190,8 @@ func (h *handlers) handleSos(data []byte) bool {
 func (h *handlers) handlePm(data []byte) bool {
 	// Reverse iterate over the handlers so that the last registered handler
 	// is the first to be called.
-	for i := len(h.pmHandlers) - 1; i >= 0; i-- {
-		if h.pmHandlers[i](data) {
+	for _, v := range slices.Backward(h.pmHandlers) {
+		if v(data) {
 			return true
 		}
 	}
@@ -191,8 +204,8 @@ func (h *handlers) handleEsc(cmd int) bool {
 	// Reverse iterate over the handlers so that the last registered handler
 	// is the first to be called.
 	if handlers, ok := h.escHandler[cmd]; ok {
-		for i := len(handlers) - 1; i >= 0; i-- {
-			if handlers[i]() {
+		for _, handler := range slices.Backward(handlers) {
+			if handler() {
 				return true
 			}
 		}
@@ -952,7 +965,11 @@ func (e *Emulator) registerDefaultCsiHandlers() {
 			_, _ = io.WriteString(e.pipe, ansi.DeviceStatusReport(ansi.DECStatusReport(0)))
 		case 6: // Extended Cursor Position Report [ansi.DECXCPR]
 			line, col := e.reportedCursorPosition()
-			_, _ = io.WriteString(e.pipe, ansi.ExtendedCursorPositionReport(line, col, 0)) // We don't support page numbers //nolint:errcheck
+			// The page number, page 1: this emulator has one page. xterm and
+			// libghostty-vt send it too.
+			_, _ = io.WriteString(e.pipe, ansi.ExtendedCursorPositionReport(line, col, 1))
+		case 996: // Colour scheme: answered as the mode 2031 notice is sent.
+			_, _ = io.WriteString(e.pipe, colorSchemeNotice(e.reportedBackground()))
 		default:
 			return false
 		}
