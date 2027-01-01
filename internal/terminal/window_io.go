@@ -1027,7 +1027,7 @@ func (w *Window) SendInput(input []byte) error {
 			time.Now().Format("15:04:05.000"), shortID(w.ID), len(input), string(input), input)
 	}
 
-	// Local mode: write directly to PTY.
+	// Local mode: queue the write on the pane's input line.
 	//
 	// Snapshot the PTY under the read lock and write OUTSIDE it. Pty.Write
 	// blocks once the kernel input buffer fills (a guest that is not reading
@@ -1050,13 +1050,8 @@ func (w *Window) SendInput(input []byte) error {
 		return fmt.Errorf("no PTY available")
 	}
 
-	n, err := pty.Write(input)
-	if err != nil {
-		return fmt.Errorf("failed to write to PTY: %w", err)
-	}
-
-	if n != len(input) {
-		return fmt.Errorf("partial write to PTY: wrote %d of %d bytes", n, len(input))
+	if err := w.input.send(pty, input); err != nil {
+		return err
 	}
 
 	// Only mark as dirty. Don't clear cache here, for better input performance.

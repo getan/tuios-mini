@@ -1231,6 +1231,9 @@ type Session struct {
 	// OSC 4.
 	reportPalHex string
 	reportPal    [16]color.Color
+	// reportApplyMu serializes theme/colour pushes without holding ptysMu
+	// while waiting on a pane's emulator lock. See applyReportColors.
+	reportApplyMu sync.Mutex
 	// tuiClients is how many TUI clients show the session, as
 	// Daemon.refreshTreeOps last counted. viewers are the streams that
 	// show a pane on their own. See pane_viewers.go.

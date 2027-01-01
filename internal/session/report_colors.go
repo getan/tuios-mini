@@ -30,15 +30,22 @@ import (
 // session, and to every pane made after it. What did not change costs a
 // comparison.
 func (s *Session) applyReportColors(bgHex, fgHex, palHex string) {
+	s.reportApplyMu.Lock()
+	defer s.reportApplyMu.Unlock()
+	bg, fg, pal := parseReportColor(bgHex), parseReportColor(fgHex), parseReportPalette(palHex)
 	s.ptysMu.Lock()
-	defer s.ptysMu.Unlock()
 	if s.reportBgHex == bgHex && s.reportFgHex == fgHex && s.reportPalHex == palHex {
+		s.ptysMu.Unlock()
 		return
 	}
 	s.reportBgHex, s.reportFgHex, s.reportPalHex = bgHex, fgHex, palHex
-	s.reportBg, s.reportFg = parseReportColor(bgHex), parseReportColor(fgHex)
-	s.reportPal = parseReportPalette(palHex)
+	s.reportBg, s.reportFg, s.reportPal = bg, fg, pal
+	targets := make([]*PTY, 0, len(s.ptys))
 	for _, p := range s.ptys {
+		targets = append(targets, p)
+	}
+	s.ptysMu.Unlock()
+	for _, p := range targets {
 		p.setReportColors(s.reportFg, s.reportBg, s.reportPal)
 	}
 }

@@ -268,6 +268,7 @@ type Window struct {
 	//   Two windows' ioMu are never held simultaneously, so there is no
 	//   window-to-window ordering to respect.
 	ioMu                   sync.RWMutex
+	input                  inputLine
 	Minimized              bool        // True when window is minimized to dock
 	MinimizeHighlightUntil time.Time   // Highlight dock tab until this time
 	MinimizeOrder          int64       // Unix nano timestamp when minimized (for dock ordering)

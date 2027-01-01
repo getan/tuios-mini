@@ -200,10 +200,10 @@ func (c *TUIClient) pasteHoldExpired(id, ping uint64, rec *pasteRecord, holdTime
 	if !waiting {
 		return
 	}
-	log.Printf("The daemon did not answer a paste of %d bytes within %v. The input held behind it is sent now.", len(rec.data), holdTimeout)
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.releaseHoldLocked(rec.ptyID)
+	if rec.code == 0 {
+		log.Printf("The daemon did not answer a paste of %d bytes within %v. The input held behind it is sent now.", len(rec.data), holdTimeout)
+	}
+	c.settlePaste(rec)
 }
 
 // takePasteReply takes a reply to a paste or to the ping behind it, and

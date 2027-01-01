@@ -389,7 +389,16 @@ func (p *remotePane) Close() error {
 			_, _ = p.fed.Call(ctx, p.host, "close-pane", map[string]any{"pane": p.id})
 		}()
 	}
-	return stream.Close()
+	told := make(chan error, 1)
+	go func() { told <- stream.Close() }()
+	aside := time.NewTimer(25 * time.Millisecond)
+	defer aside.Stop()
+	select {
+	case err := <-told:
+		return err
+	case <-aside.C:
+		return nil
+	}
 }
 
 // remotePaneRetryMin and remotePaneRetryMax bound the wait between attempts
