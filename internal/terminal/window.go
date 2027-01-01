@@ -431,6 +431,10 @@ type Window struct {
 	// avoids having output from before the snapshot applied on top of it.
 	outputEpoch atomic.Uint64
 
+	// emulatorFault is set when the pane's emulator panicked while applying
+	// a batch; the UI primes the pane again from the daemon on the next pass.
+	emulatorFault atomic.Bool
+
 	// streamOwnsSize is set while a daemon subscription feeds this emulator,
 	// which is when the stream is what resizes it. See SetStreamOwnsSize.
 	streamOwnsSize atomic.Bool

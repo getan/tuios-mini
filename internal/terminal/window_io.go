@@ -7,6 +7,7 @@ import (
 	"log"
 	"runtime/debug"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/getan/tuios-mini/internal/debuglog"
@@ -232,7 +233,11 @@ func (w *Window) outputWriter() {
 					goto write
 				}
 				if more.epoch != epoch {
-					continue
+					if more.epoch != w.outputEpoch.Load() {
+						continue
+					}
+					epoch = more.epoch
+					batch = batch[:0]
 				}
 				if more.isResize() {
 					resize = more
@@ -270,29 +275,15 @@ func (w *Window) outputWriter() {
 		ground := w.parserAtGround()
 		for off := 0; off < len(batch); off += maxVTChunk {
 			end := min(off+maxVTChunk, len(batch))
-			w.ioMu.Lock()
-			t = w.Terminal
-			// Re-checked under the lock the restore also takes, so a batch that
-			// was already in hand when the epoch moved is dropped rather than
-			// written over what the restore just put there.
-			if w.outputEpoch.Load() != epoch {
-				w.ioMu.Unlock()
-				break
-			}
-			if t != nil {
-				_, _ = t.Write(batch[off:end])
-			}
-			w.ioMu.Unlock()
-			if t == nil {
+			var stale bool
+			t, stale = w.writeChunk(epoch, batch[off:end])
+			if stale || t == nil {
 				break
 			}
 		}
 
 		if resize.isResize() {
 			w.applyStreamResize(resize)
-		}
-		if drained != nil {
-			close(drained)
 		}
 
 		if t != nil {
@@ -312,8 +303,56 @@ func (w *Window) outputWriter() {
 				w.noteOutput()
 			}
 		}
+		if drained != nil {
+			close(drained)
+		}
 	}
 }
+
+func (w *Window) writeChunk(epoch uint64, p []byte) (t vt.Terminal, stale bool) {
+	w.ioMu.Lock()
+	defer w.ioMu.Unlock()
+	t = w.Terminal
+	if w.outputEpoch.Load() != epoch {
+		return t, true
+	}
+	if t != nil && len(p) > 0 {
+		if fault, stack := feedEmulator(t, p); fault != nil {
+			w.emulatorFailed(t, fault, stack)
+		}
+	}
+	return t, false
+}
+
+var emulatorReset = []byte("\x18\x1bc")
+
+var emulatorFaults atomic.Uint64
+
+// EmulatorFaults reports how many emulator panics this process recovered.
+func EmulatorFaults() uint64 { return emulatorFaults.Load() }
+
+func feedEmulator(t vt.Terminal, p []byte) (fault any, stack []byte) {
+	defer func() {
+		if r := recover(); r != nil {
+			fault, stack = r, debug.Stack()
+		}
+	}()
+	_, _ = t.Write(p)
+	return nil, nil
+}
+
+func (w *Window) emulatorFailed(t vt.Terminal, fault any, stack []byte) {
+	log.Printf("window %s: the terminal emulator panicked: %v\n%s", w.ID, fault, stack)
+	if again, _ := feedEmulator(t, emulatorReset); again != nil {
+		log.Printf("window %s: the terminal emulator did not reset: %v", w.ID, again)
+	}
+	w.emulatorFault.Store(true)
+	emulatorFaults.Add(1)
+}
+
+// TakeEmulatorFault reports whether the pane's emulator panicked since the
+// last call, and clears the mark.
+func (w *Window) TakeEmulatorFault() bool { return w.emulatorFault.Swap(false) }
 
 // SetFrameInterval sets the shortest interval between two render signals from
 // this pane: one frame at the frame rate of the client that owns it. A value

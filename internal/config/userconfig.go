@@ -22,6 +22,11 @@ import (
 
 // UserConfig represents the user's custom configuration
 type UserConfig struct {
+	// SSH is the [ssh] section: limits of the `tuios ssh` server. File-plane
+	// config, like [hosts], and not for a pane to change over the control
+	// protocol. See ssh.go.
+	SSH SSHConfig `toml:"ssh"`
+
 	Appearance    AppearanceConfig    `toml:"appearance"`
 	Notifications NotificationsConfig `toml:"notifications"`
 	Keybindings   KeybindingsConfig   `toml:"keybindings"`
@@ -1018,6 +1023,7 @@ var defaultCopyFlash = true
 // DefaultConfig returns the default configuration
 func DefaultConfig() *UserConfig {
 	cfg := &UserConfig{
+		SSH: defaultSSHConfig(),
 		Appearance: AppearanceConfig{
 			BorderStyle:              "rounded",
 			ZenMode:                  ZenModeDisabled,

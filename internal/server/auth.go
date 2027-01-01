@@ -134,6 +134,7 @@ func LoadAuthorizedKeys(explicit string) (*AuthorizedKeys, error) {
 // not accepted at all. A cert-authority line names a CA, not a user key, and
 // accepting it as a user key would be wrong in a different way.
 func parseAuthorizedKeys(path string, data []byte) (keys []ssh.PublicKey, restricted []int, err error) {
+	held := map[string]bool{}
 	for i, raw := range strings.Split(string(data), "\n") {
 		line := strings.TrimSpace(raw)
 		if line == "" || strings.HasPrefix(line, "#") {
@@ -143,11 +144,18 @@ func parseAuthorizedKeys(path string, data []byte) (keys []ssh.PublicKey, restri
 		if err != nil {
 			return nil, nil, fmt.Errorf("line %d of %s is not a public key: %w. Fix the line, or delete it", i+1, path, err)
 		}
+		blob := string(key.Marshal())
+		first := !held[blob]
+		held[blob] = true
 		if len(options) > 0 {
-			restricted = append(restricted, i+1)
+			if first {
+				restricted = append(restricted, i+1)
+			}
 			continue
 		}
-		keys = append(keys, key)
+		if first {
+			keys = append(keys, key)
+		}
 	}
 	return keys, restricted, nil
 }
