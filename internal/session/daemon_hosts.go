@@ -116,6 +116,8 @@ func (d *Daemon) applyUserConfig(cfg *config.UserConfig, byPerson bool) {
 	d.forgetHostForwards()
 	d.agentPruneHosts(HostsFromConfig(cfg))
 	d.manager.SetPreferredShell(cfg.Appearance.PreferredShell)
+	d.warmShells = cfg.Shell.WarmShellCount()
+	d.manager.SetWarmShells(d.warmShells)
 	d.manager.SetHerdrProtocol(cfg.Agents.HerdrProtocol)
 	d.manager.SetReturnWhenEmpty(cfg.Workspaces.ReturnsWhenEmpty())
 	if d.buffers != nil {

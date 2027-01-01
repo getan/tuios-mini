@@ -946,6 +946,8 @@ func (d *Daemon) handleUpdateState(cs *connState, msg *Message) error {
 		return d.replyError(cs, msg, ErrCodeInvalidMessage, "state update refused: "+err.Error())
 	}
 	clampPushedText(&state)
+	session.setWarmHint(state.NextPaneCols, state.NextPaneRows)
+	state.NextPaneCols, state.NextPaneRows = 0, 0
 	// Rectangles tiled in a box the session has moved on from are kept out.
 	// See layout_gen.go.
 	if session.keepRectsOfStaleLayout(&state) {

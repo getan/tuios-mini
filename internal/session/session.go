@@ -29,6 +29,7 @@ import (
 	"github.com/getan/tuios-mini/internal/memtrim"
 	"github.com/getan/tuios-mini/internal/ptyspawn"
 	"github.com/getan/tuios-mini/internal/serverscope"
+	"github.com/getan/tuios-mini/internal/shellinteg"
 	"github.com/getan/tuios-mini/vt"
 	"github.com/getan/tuios-mini/vt/snapshot"
 	"tuios.dev/progstatus"
@@ -682,6 +683,13 @@ type SessionState struct {
 	// gets. A string rather than a list, so there is nothing to bound: the
 	// daemon reads the first sixteen well-formed entries and ignores the rest.
 	PaneReportPalette string `json:"pane_report_palette,omitempty"`
+	// NextPaneCols and NextPaneRows are the content size the pushing client
+	// would give a new pane on its current workspace now. The daemon keeps a
+	// warm shell at that size, so the next pane can take it. Zero means the
+	// client cannot tell, which is what an older client sends. The daemon
+	// reads them from a push and does not keep them in the session.
+	NextPaneCols int `json:"next_pane_cols,omitempty"`
+	NextPaneRows int `json:"next_pane_rows,omitempty"`
 	// PaneGeometry is the session's agreed intra-box layout arithmetic: the
 	// inputs that decide how the panes' box is partitioned and how much of each
 	// rectangle a guest may draw in. See PaneGeometryState for why it is session
@@ -1181,6 +1189,7 @@ func (p *PTY) takeAgentProgress() (vt.ProgressState, bool) {
 // Session represents a persistent TUIOS session.
 // The daemon manages PTYs and stores state; the client runs the TUI.
 type Session struct {
+	warmNext warmNext
 	// startDirs is each local window's start folder, by window id: where its
 	// first process started, fixed then and never moved by the shell's cd or
 	// its OSC 7. See noteStartDir.
@@ -1654,6 +1663,7 @@ type SessionConfig struct {
 	// applied under the variables the session stamps itself. The manager
 	// stamps it from DaemonConfig.PaneEnv. See buildEnvFor.
 	paneEnv []string
+	warm    *warmPool
 }
 
 // SetStartDir sets the directory new local windows start in when nothing
@@ -2200,6 +2210,7 @@ type ptySpawn struct {
 	// keepOpen writes the exit status into the pane when its process exits.
 	// See keep_open.go.
 	keepOpen bool
+	warm     *warmShell
 }
 
 // createPTY starts a pane's process. sp.command, when non-empty, is an argv
@@ -2282,6 +2293,7 @@ func (s *Session) createPTY(width, height int, sp ptySpawn) (*PTY, error) {
 	var (
 		ptyInstance paneIO
 		cmd         *exec.Cmd
+		warm        *warmShell
 		err         error
 	)
 	if sp.host != "" {
@@ -2294,16 +2306,25 @@ func (s *Session) createPTY(width, height int, sp ptySpawn) (*PTY, error) {
 			s.onRemotePane(sp.windowID, rp)
 		}
 	} else {
-		ptyInstance, cmd, err = ptyspawn.SpawnTTY(width, height, func(tty string) *exec.Cmd {
+		build := func(tty string) *exec.Cmd {
 			var cmd *exec.Cmd
 			if len(sp.command) > 0 {
 				//tuios:allow-exec ptyspawn starts the pane program on a pseudo console
 				cmd = exec.Command(sp.command[0], sp.command[1:]...)
+				cmd.Env = s.buildEnvFor(sp.windowID, sp.workspace, sp.restored != nil, sp.env, sp.command)
 			} else {
-				//tuios:allow-exec ptyspawn starts the pane program on a pseudo console
-				cmd = exec.Command(shell)
+				env := s.buildEnvFor(sp.windowID, sp.workspace, sp.restored != nil, sp.env, sp.command)
+				args, setupEnv, ok := shellinteg.Setup(shell, env)
+				if ok {
+					//tuios:allow-exec ptyspawn starts the pane program on a pseudo console
+					cmd = exec.Command(shell, args...)
+					cmd.Env = setupEnv
+				} else {
+					//tuios:allow-exec ptyspawn starts the pane program on a pseudo console
+					cmd = exec.Command(shell)
+					cmd.Env = env
+				}
 			}
-			cmd.Env = s.buildEnvFor(sp.windowID, sp.workspace, sp.restored != nil, sp.env, sp.command)
 			// The pane's terminal, so a tuios client can tell whether it runs
 			// on it or only inherited the pane's variables. See
 			// nested_attach.go.
@@ -2330,11 +2351,19 @@ func (s *Session) createPTY(width, height int, sp ptySpawn) (*PTY, error) {
 				}
 			}
 			return cmd
-		}, debugLog)
+		}
+		if pool := s.warmPool(); pool != nil && pool.enabled() && sp.warmable() {
+			ptyInstance, cmd, warm, err = s.openWarm(pool, width, height, sp, build)
+		} else {
+			ptyInstance, cmd, err = ptyspawn.SpawnTTY(width, height, build, debugLog)
+		}
 		if err != nil {
 			cancel()
 			return nil, err
 		}
+	}
+	if warm != nil {
+		sp.warm = warm
 	}
 
 	// Create VT emulator for persistent terminal state
@@ -2349,6 +2378,8 @@ func (s *Session) createPTY(width, height int, sp ptySpawn) (*PTY, error) {
 	var terminal vt.Terminal
 	if sp.restored != nil {
 		terminal = newRestoredEmulator(width, height, s.scrollbackLines(), sp.cwd, sp.restored.history)
+	} else if warm != nil {
+		terminal = warm.term
 	} else {
 		terminal = vt.NewWithScrollback(width, height, s.scrollbackLines())
 	}
@@ -2384,6 +2415,9 @@ func (s *Session) createPTY(width, height int, sp ptySpawn) (*PTY, error) {
 	if sp.keepOpen {
 		pty.keepOpen = newExitNote()
 	}
+	if warm != nil {
+		pty.seedWarmOutput(warm, width, height)
+	}
 
 	// Per-PTY control-plane event emitter, pre-tagged with this window and PTY
 	// ID. It routes through the session's event sink so events reach the daemon's
@@ -2413,7 +2447,7 @@ func (s *Session) createPTY(width, height int, sp ptySpawn) (*PTY, error) {
 	// single vtWriter goroutine; the emitter only does a non-blocking hub publish,
 	// so it never re-enters the terminal lock held during Write.
 	pty.marks = terminal.SemanticMarkers()
-	terminal.SetCallbacks(vt.Callbacks{
+	callbacks := vt.Callbacks{
 		Bell: func() { pty.emit(SessionEvent{Type: EventBell}) },
 		Title: func(title string) {
 			pty.title.Store(&title)
@@ -2462,7 +2496,8 @@ func (s *Session) createPTY(width, height int, sp ptySpawn) (*PTY, error) {
 		// An OSC 7501 report, or a full reset: stored at once, in order with
 		// the prompt marks, and handed on by the vtWriter after the write.
 		ProgramStatus: pty.noteProgramStatus,
-	})
+	}
+	terminal.SetCallbacks(callbacks)
 
 	// DA1 and XTSMGRAPHICS answer from what the attached clients can show.
 	terminal.SetSixelAdvertised(func() bool { return pty.owner().SixelAdvertised() })
@@ -2521,6 +2556,9 @@ func (s *Session) createPTY(width, height int, sp ptySpawn) (*PTY, error) {
 	s.ptys[id] = pty
 	if sp.host == "" {
 		s.places.Store(id, pty)
+	}
+	if warm != nil {
+		warm.replay(callbacks)
 	}
 
 	// Start VT writer goroutine (single, persistent)

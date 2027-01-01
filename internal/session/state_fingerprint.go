@@ -77,6 +77,8 @@ func StateFingerprint(s *SessionState) uint64 {
 	str(s.PaneReportBg)
 	str(s.PaneReportFg)
 	str(s.PaneReportPalette)
+	num(s.NextPaneCols)
+	num(s.NextPaneRows)
 
 	// Windows are ordered, and the order is meaningful (it is the z-order the
 	// peer rebuilds its list in), so they are hashed as they stand.

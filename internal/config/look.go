@@ -233,6 +233,7 @@ var hostReaching = map[string]bool{
 	"appearance.selection.osc52_write":  true,
 	"appearance.sidebar.editor":         true,
 	"appearance.sidebar.file_delete":    true,
+	"shell.warm_shells":                 true,
 }
 
 // ReachesHost reports whether the option at path runs a program, names a file

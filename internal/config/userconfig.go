@@ -68,6 +68,10 @@ type UserConfig struct {
 	// to paste again. See paste_buffers.go.
 	PasteBuffers PasteBuffersConfig `toml:"paste_buffers"`
 
+	// Shell is the [shell] table: how the daemon starts the shells in panes.
+	// See shell_integration.go.
+	Shell ShellConfig `toml:"shell,omitempty"`
+
 	// YieldedDefaults are the new default bindings left off because the key
 	// was already the user's for another action in the same table. It is
 	// worked out on load and never written. See yieldingDefaults.
@@ -1023,7 +1027,8 @@ var defaultCopyFlash = true
 // DefaultConfig returns the default configuration
 func DefaultConfig() *UserConfig {
 	cfg := &UserConfig{
-		SSH: defaultSSHConfig(),
+		SSH:   defaultSSHConfig(),
+		Shell: defaultShellConfig(),
 		Appearance: AppearanceConfig{
 			BorderStyle:              "rounded",
 			ZenMode:                  ZenModeDisabled,

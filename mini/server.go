@@ -277,6 +277,9 @@ func Start(ctx context.Context, cfg Config) (*Server, error) {
 	s := &Server{socket: cfg.SocketPath, session: cfg.Session, state: cfg.StateDir, log: log, done: make(chan struct{})}
 
 	dc := session.DaemonConfigFromUser(nil)
+	// Warm shells are on by default in the workspace daemon too, so a new
+	// pane opens on a prompt that is already drawn. See [shell] warm_shells.
+	dc.WarmShells = config.DefaultWarmShells
 	dc.Version = cfg.Version
 	dc.SocketPath = cfg.SocketPath
 	dc.StateDir = cfg.StateDir

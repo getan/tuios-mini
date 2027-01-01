@@ -71,6 +71,7 @@ func DaemonConfigFromUser(uc *config.UserConfig) *DaemonConfig {
 	// The daemon spawns every pane, so the shell the user asked for has to
 	// reach it, not only standalone panes.
 	cfg.PreferredShell = uc.Appearance.PreferredShell
+	cfg.WarmShells = uc.Shell.WarmShellCount()
 	// The daemon owns the window set, so it sees the workspace on screen
 	// lose its last pane, with or without a client attached.
 	cfg.StayOnEmptyWorkspace = !uc.Workspaces.ReturnsWhenEmpty()

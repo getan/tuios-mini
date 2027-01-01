@@ -168,6 +168,7 @@ func (m *OS) BuildSessionState() *session.SessionState {
 	// colours, for the daemon's emulators to answer OSC 11, OSC 10 and OSC 4
 	// with. See report_colors.go in the session package.
 	state.PaneReportBg, state.PaneReportFg, state.PaneReportPalette = m.paneReportHex()
+	state.NextPaneCols, state.NextPaneRows, _ = m.newPaneContentSize()
 
 	// Build map of window -> animation for quick lookup
 	windowAnimations := make(map[*terminal.Window]*ui.Animation)

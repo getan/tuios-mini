@@ -50,6 +50,23 @@ func (w *Window) contentSize(width, height int) (int, int) {
 	return cw, ch
 }
 
+// ContentSize is the drawable box inside an outer rectangle for a pane with
+// or without its own border (tiled is true for a borderless tile; see
+// BorderOffset). It is contentSize for a pane that does not exist yet, so a
+// caller can spawn a process at the size its pane will have.
+func ContentSize(width, height int, tiled bool) (int, int) {
+	d := 2
+	if tiled {
+		d = 0
+	}
+	cw, ch := max(width-d, 1), max(height-d, 1)
+	if in := pixelInsets.Load(); in != nil {
+		cw = InsetCells(cw, in.CellWidth, in.Left, in.Right)
+		ch = InsetCells(ch, in.CellHeight, in.Top, in.Bottom)
+	}
+	return cw, ch
+}
+
 // ContentWidth returns the usable content width (excluding borders if not tiled).
 func (w *Window) ContentWidth() int {
 	cw, _ := w.contentSize(w.Width, w.Height)

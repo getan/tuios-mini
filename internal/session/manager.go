@@ -3,6 +3,7 @@ package session
 import (
 	"fmt"
 	"github.com/google/uuid"
+	"log"
 	"os"
 	"sort"
 	"sync"
@@ -78,6 +79,8 @@ type Manager struct {
 	// [agents.permissions] default. It is stamped into every session made
 	// here. See pane_grants.go.
 	grants *paneGrantTable
+	// warm holds the started shells a new pane can take. See warm_pool.go.
+	warm *warmPool
 
 	// Lifecycle hooks (set by the daemon). onCreate fires after a session is
 	// registered; onDelete fires after it is removed but before it is stopped.
@@ -117,6 +120,7 @@ func NewManager() *Manager {
 		inheritCwd:   true,
 		paneTokenKey: newPaneTokenKey(),
 		grants:       newPaneGrantTable(),
+		warm:         newWarmPool(),
 	}
 }
 
@@ -130,6 +134,20 @@ func (m *Manager) SetScrollbackLines(n int) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.scrollbackLines = n
+}
+
+// SetWarmShells sets how many started shells each recent request key keeps
+// ready, from [shell] warm_shells. Zero stops the pool. See warm_pool.go.
+func (m *Manager) SetWarmShells(n int) {
+	if n > 0 {
+		if dir, err := warmDirFor(m.SocketPath()); err == nil {
+			m.warm.setDir(dir)
+		} else {
+			log.Printf("Warm shells are off: %v", err)
+			n = 0
+		}
+	}
+	m.warm.setSize(n)
 }
 
 // SetHistoryPolicy sets what every session made from now on does with its
@@ -359,6 +377,9 @@ func (m *Manager) CreateSession(name string, cfg *SessionConfig, width, height i
 	}
 	if cfg.grants == nil {
 		cfg.grants = m.grants
+	}
+	if cfg.warm == nil {
+		cfg.warm = m.warm
 	}
 	// Every session saves under the daemon's state root, so one daemon's
 	// sessions never land in another's state directory, and a caller cannot
@@ -708,6 +729,7 @@ func (m *Manager) Shutdown() {
 	m.aliases = make(map[string]string)
 	m.mu.Unlock()
 
+	m.warm.Close()
 	// Stop all sessions (outside lock)
 	for _, session := range sessions {
 		session.Stop()

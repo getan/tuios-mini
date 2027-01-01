@@ -298,6 +298,12 @@ var optionSpecs = []Option{
 		Default:     "",
 	},
 	{
+		Path: "shell.warm_shells", Type: OptionInt, Section: "appearance",
+		Description: "How many shells the daemon starts before you ask for them, so a new pane opens at once. 0 turns this off.",
+		Default:     "1",
+		Min:         0, Max: 8,
+	},
+	{
 		Path: "appearance.motion", Type: OptionString, Section: "appearance",
 		Description: "How much moves: none, basic (window slides and the copy sweep), or full (also overlay fades and the working-agent shimmer)",
 		Accepted:    MotionLevels, Default: MotionFull,
