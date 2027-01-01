@@ -115,17 +115,6 @@ func (m *epollMux) remove(key int32) {
 	}
 }
 
-func (m *epollMux) waitFD(fd int) error {
-	slot := &epollSlot{wake: -1, ch: make(chan struct{}, 1)}
-	key, err := m.add(fd, slot, unix.EPOLLIN|unix.EPOLLRDHUP|unix.EPOLLONESHOT)
-	if err != nil {
-		return err
-	}
-	<-slot.ch
-	m.remove(key)
-	return nil
-}
-
 func pollGateFallback(master, wake int) (bool, error) {
 	fds := []unix.PollFd{
 		{Fd: int32(master), Events: unix.POLLIN}, //nolint:gosec // a descriptor number

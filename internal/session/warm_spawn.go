@@ -2,13 +2,10 @@ package session
 
 import (
 	"fmt"
-	"image/color"
 	"os"
 	"os/exec"
 	"sync"
 	"time"
-
-	"github.com/charmbracelet/x/xpty"
 
 	"github.com/getan/tuios-mini/internal/ptyspawn"
 	"github.com/getan/tuios-mini/internal/shellinteg"
@@ -161,38 +158,4 @@ func (p *PTY) seedWarmOutput(ws *warmShell, width, height int) {
 		}
 	}
 	ws.raw = nil
-}
-
-func (p *warmPool) openHosted(width, height int, build func() *exec.Cmd) (xpty.Pty, *exec.Cmd, *warmShell, error) {
-	cold := build()
-	kind := shellinteg.WarmKind(cold.Path)
-	if kind == "" {
-		pty, cmd, err := ptyspawn.Spawn(width, height, build, debugLog)
-		return pty, cmd, nil, err
-	}
-	key := warmKey(cold, fmt.Sprintf("hosted|%dx%d", width, height))
-	if _, _, cut := p.rcReadsCut(kind, cold.Env); cut {
-		p.dropKey(key)
-		pty, cmd, err := ptyspawn.Spawn(width, height, build, debugLog)
-		return pty, cmd, nil, err
-	}
-	tpl := warmTemplate{answer: true, cmd: cold, kind: kind, w: width, h: height, setUp: warmSetUp(0, 0, nil, nil, [16]color.Color{}, false)}
-	for {
-		ws := p.take(key)
-		if ws == nil {
-			break
-		}
-		if err := ws.hand(cold.Env, width, height, 0, 0); err != nil {
-			debugLog("[WARM] %v", err)
-			ws.discard()
-			continue
-		}
-		p.want(key, tpl, p.refillAfter)
-		return ws.pty, ws.cmd, ws, nil
-	}
-	pty, cmd, err := ptyspawn.Spawn(width, height, build, debugLog)
-	if err == nil {
-		p.want(key, tpl, p.firstFillAfter)
-	}
-	return pty, cmd, nil, err
 }

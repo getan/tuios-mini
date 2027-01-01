@@ -196,15 +196,6 @@ func (p *warmPool) Close() {
 	wg.Wait()
 }
 
-func (p *warmPool) reopen() {
-	if p == nil {
-		return
-	}
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	p.closed = false
-}
-
 func (p *warmPool) count() int {
 	p.mu.Lock()
 	defer p.mu.Unlock()
