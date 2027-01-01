@@ -296,14 +296,9 @@ func runClientsOwnInsertMode(t *testing.T, newDaemon, newClient func() vt.Termin
 }
 
 // TestWireCarriesAnOpenCluster is a snapshot taken between the parts of one
-// character cluster: a thumbs up, and the skin tone that joins it. The
-// daemon draws one cluster in two columns. The snapshot does not carry the
-// open cluster, so the client draws the tone as a cluster of its own. This
-// is a known gap, on main too; the handoff of the live upgrade (PR 3 of the
-// plan) carries the emulator's open cluster and closes it. The test fails
-// when the gap is closed, so it cannot stay listed after that.
+// character cluster: a thumbs up, and the skin tone that joins it. The snapshot
+// carries the open cluster, so the client ends up where the daemon does.
 func TestWireCarriesAnOpenCluster(t *testing.T) {
-	const knownBug = "the snapshot does not carry an open character cluster"
 	daemon := vt.NewEmulator(fidelityCols, fidelityRows)
 	defer closeEmulator(daemon)
 	client := vt.NewEmulator(fidelityCols, fidelityRows)
@@ -315,12 +310,9 @@ func TestWireCarriesAnOpenCluster(t *testing.T) {
 	mustFeed(t, daemon, "\U0001f3fdb")
 	mustFeed(t, client, "\U0001f3fdb")
 	d, c := daemon.CursorPosition(), client.CursorPosition()
-	if d == c {
-		t.Errorf("marked as a known bug (%s) but the client matches the daemon; "+
-			"delete this test's knownBug and keep it as a plain check", knownBug)
-		return
+	if d != c {
+		t.Errorf("cursor after the open cluster: client %v, daemon %v", c, d)
 	}
-	t.Logf("known bug: %s (cursor: client %v, daemon %v)", knownBug, c, d)
 }
 
 // TestWireCutsAnOversizedSequence is a sequence longer than the emulator

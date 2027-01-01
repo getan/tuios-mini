@@ -92,13 +92,17 @@ func why(t *testing.T, bad string) string {
 // import of internal/overlay creeping back in.
 func TestComposerImportsNoTuiosPackage(t *testing.T) {
 	const self = "github.com/getan/tuios-mini/internal/composer"
+	// vt is its own Go module, shared as a library with other programs, so it
+	// is not a tuios internal package.
+	const vtModule = "github.com/getan/tuios-mini/vt"
 	out, err := exec.Command("go", "list", "-deps", "-test", "./../../internal/composer").Output()
 	if err != nil {
 		t.Fatalf("go list -deps -test internal/composer: %v", err)
 	}
 	for l := range strings.SplitSeq(string(out), "\n") {
 		pkg := strings.TrimSpace(l)
-		if !strings.HasPrefix(pkg, "github.com/getan/tuios-mini/") || strings.HasPrefix(pkg, self) {
+		if !strings.HasPrefix(pkg, "github.com/getan/tuios-mini/") || strings.HasPrefix(pkg, self) ||
+			pkg == vtModule || strings.HasPrefix(pkg, vtModule+"/") {
 			continue
 		}
 		t.Errorf("internal/composer or its tests import %s", pkg)
