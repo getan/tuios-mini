@@ -110,6 +110,7 @@ type WindowLayout struct {
 // It manages all windows, workspaces, and user interactions.
 type OS struct {
 	emulatorFaultsSeen uint64
+	hostInput          HostInput
 
 	// ClientTitle is the title of the terminal this client runs in, set
 	// through herdr's client.window_title.set. Empty sets none.

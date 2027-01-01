@@ -23,6 +23,7 @@ import (
 
 	"github.com/getan/tuios-mini/internal/app"
 	"github.com/getan/tuios-mini/internal/config"
+	"github.com/getan/tuios-mini/internal/hostinput"
 	"github.com/getan/tuios-mini/internal/plural"
 	"github.com/getan/tuios-mini/internal/served"
 	"github.com/getan/tuios-mini/internal/session"
@@ -317,6 +318,11 @@ func tuiosSessionMiddleware() wish.Middleware {
 			model.ConnectFrameWriter(frames)
 			opts := append(bubbletea.MakeOptions(sess), app.ProgramOptions()...)
 			opts = append(opts, tea.WithOutput(frames))
+			in, err := hostinput.NewPipe(sess, hostinput.DefaultLimits)
+			if err == nil {
+				model.UseHostInput(in)
+				opts = append(opts, tea.WithInput(in.File()))
+			}
 			program := tea.NewProgram(model, opts...)
 			model.BindProgram(program)
 
@@ -340,6 +346,9 @@ func tuiosSessionMiddleware() wish.Middleware {
 			// the terminal state.
 			program.Kill()
 			cancel()
+			if in != nil {
+				in.Close()
+			}
 			// An ssh client's terminal gets no reset when the session ends, so
 			// the OSC 7501 records this client left there are cleared here.
 			// A connection already gone takes the write as an error, and that
