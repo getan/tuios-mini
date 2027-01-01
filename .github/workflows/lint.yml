@@ -35,7 +35,7 @@ jobs:
             go.sum
             .golangci.yml
 
-      - uses: golangci/golangci-lint-action@v9
+      - uses: golangci/golangci-lint-action@v10
         with:
           # Pinned, so a new linter release cannot fail a pull request that
           # changed nothing. Bump it on purpose.
@@ -45,28 +45,28 @@ jobs:
       # ./... stops at a nested module, so each Go library of this repository
       # is linted from its own folder, with the same .golangci.yml.
       - name: golangci-lint (progstatus)
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@v10
         with:
           version: v2.14.0
           working-directory: progstatus
           args: --timeout 10m
 
       - name: golangci-lint (vt)
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@v10
         with:
           version: v2.14.0
           working-directory: vt
           args: --timeout 10m
 
       - name: golangci-lint (swatch)
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@v10
         with:
           version: v2.14.0
           working-directory: swatch
           args: --timeout 10m
 
       - name: golangci-lint (shot)
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@v10
         with:
           version: v2.14.0
           working-directory: shot
