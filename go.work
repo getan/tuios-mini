@@ -17,4 +17,4 @@ replace tuios.dev/swatch v0.1.0 => ./swatch
 
 replace tuios.dev/shot v0.2.0 => ./shot
 
-replace github.com/getan/tuios-mini/vt v0.0.0-20261230094100-0e2b92c2875f => ./vt
+replace github.com/getan/tuios-mini/vt v0.2.1-0.20270101133455-bbd12821ece6 => ./vt

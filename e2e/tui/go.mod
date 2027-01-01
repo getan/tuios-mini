@@ -6,7 +6,7 @@ toolchain go1.26.12
 
 require (
 	github.com/Gaurav-Gosain/tuitest v0.1.0
-	github.com/getan/tuios-mini/vt v0.0.0-20261230094100-0e2b92c2875f
+	github.com/getan/tuios-mini/vt v0.2.1-0.20270101133455-bbd12821ece6
 )
 
 require (
@@ -17,7 +17,7 @@ require (
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
 	github.com/lrstanley/bubbletint/v2 v2.0.2 // indirect
 	github.com/pelletier/go-toml/v2 v2.4.3 // indirect
-	go.mitchellh.com/libghostty v0.0.0-20260920220152-31b65cdc24cf // indirect
+	go.mitchellh.com/libghostty v0.0.0-20261107144202-b13f277ddcb2 // indirect
 	golang.org/x/image v0.45.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 	tuios.dev/progstatus v0.1.0 // indirect
